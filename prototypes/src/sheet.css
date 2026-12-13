@@ -6,7 +6,9 @@
 .sheet-card h3{margin:0;font-family:var(--display);font-size:26px;font-weight:var(--display-w,700)}
 .sheet-sub{margin:-6px 0 4px;font-size:14px;opacity:.7}
 .sheet-card label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.9;flex:1}
-.sheet-card input,.sheet-card select{font:500 16px/1.2 var(--ui);padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);text-transform:none;letter-spacing:0;outline:none}
+.sheet-card input,.sheet-card select{min-width:0;width:100%;font:500 16px/1.2 var(--ui);padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);text-transform:none;letter-spacing:0;outline:none}
 .sheet-card input:focus,.sheet-card select:focus{border-color:var(--accent)}
 .sheet-row{display:flex;gap:10px}.sheet-price{flex:0 0 96px!important}
 .sheet-card button{margin-top:6px;padding:16px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font:700 16px/1 var(--ui);cursor:pointer}
+
+html,body{overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}

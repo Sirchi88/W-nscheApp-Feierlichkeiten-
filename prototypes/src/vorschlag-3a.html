@@ -115,6 +115,16 @@ h1 i,h2 i,.tl b i,.head .brand i,.sp-title i{font-style:normal}
 @keyframes heartFly{from{transform:translate(0,0) scale(.4);opacity:1}to{transform:translate(var(--hx),-150px) scale(1.1);opacity:0}}
 .hero .who-kid{display:inline-block;width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:-6px;margin-right:6px;border:1px solid var(--accent);cursor:pointer}
 .tl .ava{float:right;width:34px;height:34px;border-radius:50%;object-fit:cover;opacity:.85;border:1.5px solid var(--line);margin-top:6px}
+
+/* "Demnächst" kompakt */
+.list-h.small{margin:30px 0 8px}.list-h.small h2{font-size:15px!important;opacity:.75;font-weight:500!important;letter-spacing:0}
+.timeline{display:flex;gap:8px;overflow-x:auto;padding:0 0 4px;margin:0;scrollbar-width:none}
+.timeline::before{display:none}
+.tl{flex:none;display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border:1px solid var(--line);border-radius:999px;font-size:12.5px}
+.tl::before{display:none}
+.tl.on{border-color:var(--accent)}
+.tl .ava{float:none;width:24px;height:24px;margin:0;border:0}
+.tl small{font-family:var(--mono);font-size:10px;opacity:.6}
 </style>
 </head>
 <body>
@@ -166,8 +176,8 @@ function render(){
    ${same.length>1?`<div class="seg">${same.map(x=>`<button class="${x.id===current?'on':''}" onclick="pick('${x.id}',event)"><img class="mini" src="${KIDS[x.kind]}" alt="">${x.kind}</button>`).join('')}</div>`:''}</div>
   <div class="list-h"><h2>Wünsche von ${f.kind}</h2><span class="mono">${offenCount(current)} / ${ws.length} frei</span></div>
   ${ws.sort((a,b)=>(b.prio?1:0)-(a.prio?1:0)).map(ticket).join('')}
-  <div class="list-h"><h2>Das Jahr</h2><span class="mono">Kommende Feste</span></div>
-  <div class="timeline" style="margin-top:0">${STATE.feste.map(x=>`<div class="tl ${x.id===current?'on':''}" onclick="pick('${x.id}')"><img class="ava" src="${KIDS[x.kind]}" alt=""><span class="mono">${fmtDate(x.datum,{day:'numeric',month:'long'})} · in ${tageBis(x.datum)} Tagen</span><b>${x.anlass} <i>${x.kind}</i></b><span class="mono">${offenCount(x.id)} Wünsche offen</span></div>`).join('')}</div>`}
+  <div class="list-h small"><h2>Demnächst</h2></div>
+  <div class="timeline">${STATE.feste.filter(x=>x.id!==current).map(x=>`<div class="tl" onclick="pick('${x.id}')"><img class="ava" src="${KIDS[x.kind]}" alt="">${x.anlass} ${x.kind}<small>${tageBis(x.datum)} T</small></div>`).join('')}</div>`}
 function renderMine(){
   const m=meine();
   app.innerHTML=head()+`<div class="receipt"><h2>Mein Einkaufszettel</h2><div class="c">— NUR FÜR DICH SICHTBAR —</div>
