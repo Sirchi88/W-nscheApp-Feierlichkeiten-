@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useStore, me, isAdmin, runAutomations, pendingSuggestions, unreadCount, myWishes, actions, todayIso, fmtDate } from './store.js';
+import { useStore, me, isAdmin, pendingSuggestions, unreadCount, myWishes, actions, todayIso, fmtDate } from './store.js';
 import { useHashRoute, navigate } from './ui.jsx';
 import Splash from './components/Splash.jsx';
-import Login from './views/Login.jsx';
+import { Login, Join } from './views/Login.jsx';
 import Home from './views/Home.jsx';
+import Shared from './views/Shared.jsx';
 import Zettel from './views/Zettel.jsx';
 import Verwaltung from './views/Verwaltung.jsx';
 import Mitteilungen from './views/Mitteilungen.jsx';
@@ -14,40 +15,48 @@ export default function App() {
   const s = useStore();
   const route = useHashRoute();
   const [splash, setSplash] = useState('on');
-  const [ready, setReady] = useState(false);
   const [sheet, setSheet] = useState(null);
-  useEffect(() => { runAutomations(); }, []);
-
   const [page, arg] = route;
-  const user = me(s);
-  const admin = isAdmin(s);
-  const shared = page === 'teilen';
+
+  // Einladungslink merken, dann zur Startseite
+  useEffect(() => {
+    if (page === 'einladung' && arg) { localStorage.setItem('wunschwerk:invite', arg); navigate('/'); }
+  }, [page, arg]);
 
   function splashDone() {
     setSplash('leaving');
-    setReady(true);
     setTimeout(() => setSplash('off'), 650);
   }
 
-  let content;
-  if (shared) content = <Home festId={arg} shared />;
-  else if (!user || page === 'einladung') content = <Login inviteCode={page === 'einladung' ? arg : null} />;
-  else if (page === 'zettel') content = <Zettel />;
-  else if (page === 'verwaltung') content = <Verwaltung tab={arg} />;
-  else if (page === 'mitteilungen') content = <Mitteilungen />;
-  else content = <Home festId={page === 'fest' ? arg : null} />;
+  const shared = page === 'teilen';
+  const user = me(s);
+  const admin = isAdmin(s);
+  const ready = splash !== 'on' && (shared || s.status !== 'loading');
+
+  let content = null;
+  if (shared) content = <Shared festId={arg} />;
+  else if (s.status === 'signedOut') content = <Login />;
+  else if (s.status === 'needsJoin') content = <Join />;
+  else if (s.status === 'ready') {
+    if (page === 'zettel') content = <Zettel />;
+    else if (page === 'verwaltung') content = <Verwaltung tab={arg} />;
+    else if (page === 'mitteilungen') content = <Mitteilungen />;
+    else content = <Home festId={page === 'fest' ? arg : null} />;
+  }
 
   const currentFest = page === 'fest' ? arg : undefined;
   const pending = admin ? pendingSuggestions(s).length : 0;
   const unread = user ? unreadCount(s) : 0;
+  const showChrome = s.status === 'ready' && user && !shared;
+  const headPhoto = s.splash?.photo || s.settings.familyPhoto;
 
   return (
     <>
       {splash !== 'off' && <Splash onDone={splashDone} />}
       <div id="app" className={ready ? 'ready' : ''}>
-        {(user || shared) && page !== 'einladung' && (
+        {(showChrome || shared) && (
           <header className="head">
-            <img src={s.settings.familyPhoto} alt="" onClick={() => navigate('/')} onError={(e) => (e.currentTarget.src = 'icon.svg')} />
+            <img src={headPhoto || 'icon.svg'} alt="" onClick={() => navigate('/')} onError={(e) => (e.currentTarget.src = 'icon.svg')} />
             <div className="brand" onClick={() => navigate('/')}>Wunsch<i>werk</i></div>
             {shared ? (
               <div className="mono head-right">Nur ansehen</div>
@@ -67,16 +76,16 @@ export default function App() {
         )}
         {content}
       </div>
-      {user && !shared && page !== 'einladung' && (
+      {showChrome && (
         <nav className="bottom">
           <button className={!['zettel', 'verwaltung', 'mitteilungen'].includes(page) ? 'on' : ''} onClick={() => navigate(currentFest ? `/fest/${currentFest}` : '/')}>Feste</button>
           <button className="plus" onClick={() => setSheet(admin ? 'wish' : 'suggest')}>＋ {admin ? 'Wunsch' : 'Idee'}</button>
           <button className={page === 'zettel' ? 'on' : ''} onClick={() => navigate('/zettel')}>Mein Zettel <span className="badge">{myWishes(s).length}</span></button>
         </nav>
       )}
-      {user && <SuggestForm open={sheet === 'suggest'} onClose={() => setSheet(null)} festId={currentFest} />}
-      {admin && <WishForm open={sheet === 'wish'} onClose={() => setSheet(null)} festId={currentFest || undefined} />}
-      {user && ready && <InstallHint />}
+      {showChrome && <SuggestForm open={sheet === 'suggest'} onClose={() => setSheet(null)} festId={currentFest} />}
+      {showChrome && admin && <WishForm open={sheet === 'wish'} onClose={() => setSheet(null)} festId={currentFest || undefined} />}
+      {showChrome && ready && <InstallHint />}
     </>
   );
 }

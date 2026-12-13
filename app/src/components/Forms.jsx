@@ -24,7 +24,7 @@ function FestSelect({ value, onChange }) {
     <select value={value} onChange={(e) => onChange(e.target.value)}>
       {activeFeste(s).map((f) => {
         const t = festTitle(f, s);
-        return <option key={f.id} value={f.id}>{festEmoji(f)} {f.anlass} · {kidById(f.kidId, s)?.name} · {fmtDate(f.datum, { day: 'numeric', month: 'short' })}{f.anlass === 'Geburtstag' ? ` (${t.sub})` : ''}</option>;
+        return <option key={f.id} value={f.id}>{festEmoji(f)} {f.anlass === 'Sonstiges' ? f.title : f.anlass} · {kidById(f.kidId, s)?.name} · {fmtDate(f.datum, { day: 'numeric', month: 'short' })}{f.anlass === 'Geburtstag' ? ` (${t.sub})` : ''}</option>;
       })}
     </select>
   );
@@ -109,9 +109,9 @@ export function FestForm({ open, onClose, fest, onSaved }) {
     if (!fest && ('anlass' in patch || 'kidId' in patch)) n.datum = suggestDate(n.anlass, kids.find((k) => k.id === n.kidId)) || n.datum;
     return n;
   });
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
-    const id = actions.saveFest(f);
+    const id = await actions.saveFest(f);
     toast(fest ? 'Fest gespeichert ✓' : 'Fest angelegt 🎉');
     onClose(); onSaved?.(id);
   }

@@ -12,6 +12,14 @@ export function ToastProvider({ children }) {
     clearTimeout(t.current);
     t.current = setTimeout(() => setMsg(null), 2600);
   }, []);
+  useEffect(() => {
+    const h = (e) => {
+      const m = e.detail || '';
+      show(/Schon vergeben/.test(m) ? 'Da war jemand schneller – schon vergeben' : /Einladungslink/.test(m) ? 'Der Einladungslink ist ungültig' : `⚠️ ${m}`);
+    };
+    window.addEventListener('ww-error', h);
+    return () => window.removeEventListener('ww-error', h);
+  }, [show]);
   return (
     <ToastCtx.Provider value={show}>
       {children}

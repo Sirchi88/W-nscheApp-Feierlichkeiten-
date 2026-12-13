@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   useStore, actions, isAdmin, pendingSuggestions, memberName, festById, kidById, fmtDate, fmtEuro, activeFeste, archivedFeste,
-  festEmoji, festTitle, openCount, wishesOf, daysUntil, ageOn, resizeImage, shopName, runAutomations,
+  festEmoji, festTitle, openCount, wishesOf, daysUntil, ageOn, resizeImage, shopName,
 } from '../store.js';
 import { navigate, useToast, Empty, Sheet, Field, Toggle, KidAvatar, Initial } from '../ui.jsx';
 import { FestForm } from '../components/Forms.jsx';
@@ -143,7 +143,7 @@ function Kinder() {
       ))}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? `${edit.name} bearbeiten` : 'Neues Kind'}>
         {edit && (
-          <form className="form" onSubmit={(e) => { e.preventDefault(); actions.saveKid(edit); runAutomations(); setEdit(null); toast('Gespeichert ✓'); }}>
+          <form className="form" onSubmit={(e) => { e.preventDefault(); const d = edit; setEdit(null); actions.saveKid(d).then(() => toast('Gespeichert ✓')); }}>
             <div className="photo-pick">
               <KidAvatar kid={{ ...edit, name: edit.name || '?' }} size={84} />
               <label className="pill">Foto wählen<input type="file" accept="image/*" hidden onChange={async (e) => { const file = e.target.files[0]; if (file) setEdit({ ...edit, photo: await resizeImage(file) }); }} /></label>
@@ -175,6 +175,7 @@ function Familie() {
         <h3>Familie einladen</h3>
         <p className="muted">Schick den Link per WhatsApp. Wer ihn öffnet, gibt seinen Namen ein und ist dabei.</p>
         <button className="btn-primary" onClick={invite}>Einladungslink teilen</button>
+        <button className="link-btn small" onClick={() => { if (confirm('Neuen Link erzeugen? Der alte funktioniert dann nicht mehr.')) actions.newInviteCode(); }}>Neuen Link erzeugen</button>
       </div>
       {s.members.map((m) => (
         <div key={m.id} className="row-item">
@@ -216,7 +217,7 @@ function Archiv() {
       <Sheet open={!!carry} onClose={() => setCarry(null)} title="Offene Wünsche übernehmen" sub="In welches Fest sollen die nicht verschenkten Wünsche?">
         <div className="pick-list">
           {carry && activeFeste(s).filter((f) => f.kidId === carry.kidId).map((f) => (
-            <button key={f.id} className="row-item" onClick={() => { const n = actions.carryOver(carry.id, f.id); setCarry(null); toast(`${n} Wünsche übernommen ✓`); }}>
+            <button key={f.id} className="row-item" onClick={async () => { setCarry(null); const n = await actions.carryOver(carry.id, f.id); toast(`${n} Wünsche übernommen ✓`); }}>
               <b>{festEmoji(f)} {f.anlass}</b><span className="mono small">{fmtDate(f.datum)}</span>
             </button>
           ))}
@@ -232,22 +233,26 @@ function Einstellungen() {
   const s = useStore();
   const toast = useToast();
   const st = s.settings;
+  const [days, setDays] = useState(st.reminderDays.join(', '));
   return (
     <div className="form">
-      <Toggle checked={st.autoFeste} onChange={(v) => { actions.setSettings({ autoFeste: v }); runAutomations(); }} label="Geburtstage, Ostern & Weihnachten automatisch anlegen" />
+      <Toggle checked={st.autoFeste} onChange={(v) => actions.setSettings({ autoFeste: v })} label="Geburtstage, Ostern & Weihnachten automatisch anlegen" />
       <Field label="Erinnerungen vor dem Fest (Tage)" hint="Kommt mit den Push-Nachrichten">
-        <input value={st.reminderDays.join(', ')} onChange={(e) => actions.setSettings({ reminderDays: e.target.value.split(',').map((x) => parseInt(x, 10)).filter((x) => x > 0) })} />
+        <input value={days} onChange={(e) => setDays(e.target.value)} onBlur={() => actions.setSettings({ reminderDays: days.split(',').map((x) => parseInt(x, 10)).filter((x) => x > 0) })} />
       </Field>
-      <Field label="Familienfoto für den Startbildschirm">
+      <Field label="Familienfoto für den Startbildschirm" hint="Wird nur Familienmitgliedern gezeigt">
         <div className="photo-pick">
-          {st.familyPhoto && <img src={st.familyPhoto} alt="" className="fam-thumb" onError={(e) => (e.currentTarget.style.display = 'none')} />}
-          <label className="pill">Foto wählen<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) { actions.setSettings({ familyPhoto: await resizeImage(f, 900) }); toast('Neues Startfoto ✓'); } }} /></label>
-          {st.familyPhoto !== 'private/familie.jpg' && <button className="link-btn small" onClick={() => actions.setSettings({ familyPhoto: 'private/familie.jpg' })}>Original</button>}
+          {st.familyPhoto && <img src={st.familyPhoto} alt="" className="fam-thumb" />}
+          <label className="pill">Foto wählen<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) { toast('Lade hoch …'); await actions.setSettings({ familyPhotoFile: await resizeImage(f, 900), winkPath: null }); toast('Neues Startfoto ✓'); } }} /></label>
         </div>
       </Field>
-      <Toggle checked={st.winkPhoto} onChange={(v) => actions.setSettings({ winkPhoto: v })} label="Caro zwinkert beim Start 😉" />
-      <hr className="sep" />
-      <button className="ghost-btn danger" onClick={() => { if (confirm('Alle Daten auf die Beispieldaten zurücksetzen?')) { actions.resetDemo(); navigate('/'); } }}>Beispieldaten zurücksetzen</button>
+      <Field label="Zwinker-Ebene (caro-zwinkern.png)" hint="Passt nur zum Original-Familienfoto. Neues Foto hochladen entfernt sie.">
+        <div className="photo-pick">
+          {st.winkUrl && <img src={st.winkUrl} alt="" style={{ height: 32, background: '#fff', borderRadius: 6 }} />}
+          <label className="pill">Datei wählen<input type="file" accept="image/png" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) { await actions.setSettings({ winkFile: f }); toast('Zwinkern bereit 😉'); } }} /></label>
+        </div>
+      </Field>
+      <Toggle checked={st.winkEnabled} onChange={(v) => actions.setSettings({ winkEnabled: v })} label="Caro zwinkert beim Start 😉" />
     </div>
   );
 }

@@ -270,3 +270,6 @@ button.row-item{cursor:pointer}
 @keyframes toastIn{to{opacity:1;transform:translate(-50%,0)}}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.big-input.code{letter-spacing:.4em;text-align:center;font-family:var(--mono);font-size:26px}
+.login .small{font-size:13px}

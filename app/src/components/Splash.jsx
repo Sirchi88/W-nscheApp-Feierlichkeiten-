@@ -1,24 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store.js';
 
-/* Startbildschirm: ca. 1,5 Sekunden, Familienfoto im Bogen, Caro zwinkert. Antippen überspringt. */
+/* Startbildschirm: ca. 1,5 Sekunden, Familienfoto im Bogen, Caro zwinkert. Antippen überspringt.
+   Das Foto kommt aus dem lokalen Zwischenspeicher (erst nach der ersten Anmeldung vorhanden). */
 export default function Splash({ onDone }) {
-  const settings = useStore((s) => s.settings);
+  const splash = useStore((s) => s.splash) || {};
   const [out, setOut] = useState(false);
   const [photoOk, setPhotoOk] = useState(true);
-  const photo = settings.familyPhoto;
-  const wink = settings.winkPhoto && photo === 'private/familie.jpg';
+  const done = useRef(false);
+  const photo = splash.photo;
+  const wink = splash.winkEnabled !== false && !!splash.wink;
 
-  useEffect(() => {
-    const t = setTimeout(finish, 1500);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   function finish() {
-    if (out) return;
+    if (done.current) return;
+    done.current = true;
     setOut(true);
     onDone();
   }
+  useEffect(() => { const t = setTimeout(finish, 1500); return () => clearTimeout(t); }, []); // eslint-disable-line
 
   return (
     <div id="splash" className={out ? 'out' : ''} onClick={finish}>
@@ -28,7 +27,7 @@ export default function Splash({ onDone }) {
           <div className="sp-photo">
             <div className="sp-zoom">
               <img src={photo} alt="Unsere Familie" onError={() => setPhotoOk(false)} />
-              {wink && <img className="sp-eye" src="private/caro-zwinkern.png" alt="" />}
+              {wink && <img className="sp-eye" src={splash.wink} alt="" />}
               {wink && <span className="sp-spark">✦</span>}
             </div>
           </div>

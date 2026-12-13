@@ -1,32 +1,29 @@
 /*
- * Datenhaltung von Wunschwerk.
- * Aktuell lokal im Browser (localStorage). Alle Zugriffe laufen über die
- * exportierten Aktionen, damit sie später 1:1 gegen Supabase getauscht werden können.
+ * Datenhaltung von Wunschwerk – gemeinsame Daten über Supabase.
+ * Die Oberfläche liest alles über useStore(); Änderungen laufen über `actions`.
+ * Nach jeder Änderung (auch von anderen Familienmitgliedern, per Realtime) wird neu geladen.
  */
 import { useSyncExternalStore } from 'react';
+import { createClient } from '@supabase/supabase-js';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
-const KEY = 'wunschwerk:v1';
-const uid = () => Math.random().toString(36).slice(2, 10);
-const nowIso = () => new Date().toISOString();
+export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+});
 
+/* ---------- Datumshelfer ---------- */
 export const todayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-
-/* ---------- Datumshelfer ---------- */
 export function easterSunday(year) {
-  // Gauß'sche Osterformel (Gregorianisch)
   const a = year % 19, b = Math.floor(year / 100), c = year % 100, d = Math.floor(b / 4), e = b % 4;
   const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
   const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
   const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
-export const daysUntil = (iso) => {
-  const a = new Date(iso + 'T12:00:00'), b = new Date(todayIso() + 'T12:00:00');
-  return Math.round((a - b) / 86400000);
-};
+export const daysUntil = (iso) => Math.round((new Date(iso + 'T12:00:00') - new Date(todayIso() + 'T12:00:00')) / 86400000);
 export const ageOn = (birthday, iso) => {
   if (!birthday) return null;
   const b = new Date(birthday + 'T12:00:00'), d = new Date(iso + 'T12:00:00');
@@ -34,95 +31,148 @@ export const ageOn = (birthday, iso) => {
   if (d.getMonth() < b.getMonth() || (d.getMonth() === b.getMonth() && d.getDate() < b.getDate())) age--;
   return age;
 };
-export const fmtDate = (iso, opts = { day: 'numeric', month: 'long' }) =>
-  new Date(iso + 'T12:00:00').toLocaleDateString('de-DE', opts);
-export const fmtEuro = (n) =>
-  n == null || n === '' || isNaN(n) ? '' : Number(n).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+export const fmtDate = (iso, opts = { day: 'numeric', month: 'long' }) => new Date(iso + 'T12:00:00').toLocaleDateString('de-DE', opts);
+export const fmtEuro = (n) => (n == null || n === '' || isNaN(n) ? '' : Number(n).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }));
+export const ANLAESSE = { Geburtstag: '🎂', Weihnachten: '🎄', Ostern: '🐣', Nikolaus: '🎅', Einschulung: '🎒', Sonstiges: '🎁' };
 
-export const ANLAESSE = {
-  Geburtstag: '🎂',
-  Weihnachten: '🎄',
-  Ostern: '🐣',
-  Nikolaus: '🎅',
-  Einschulung: '🎒',
-  Sonstiges: '🎁',
+/* ---------- Zustand ---------- */
+const SPLASH_KEY = 'wunschwerk:splash';
+const empty = {
+  status: 'loading', // loading | signedOut | needsJoin | ready
+  session: null, meId: null, familyHasMembers: true,
+  members: [], kids: [], feste: [], wishes: [], suggestions: [], notes: {}, notifications: [],
+  settings: { autoFeste: true, reminderDays: [14, 3], inviteCode: '', winkEnabled: true, dismissedAuto: [] },
 };
-
-/* ---------- Startdaten ---------- */
-function seed() {
-  const y = new Date().getFullYear();
-  const malia = { id: 'malia', name: 'Malia', birthday: `${y - 5}-03-08`, photo: 'private/malia.jpg' };
-  const nele = { id: 'nele', name: 'Nele', birthday: `${y - 1}-06-21`, photo: 'private/nele.jpg' };
-  const members = [
-    { id: 'caro', name: 'Caro', role: 'admin', email: '' },
-    { id: 'papa', name: 'Papa', role: 'admin', email: '' },
-    { id: 'oma-gabi', name: 'Oma Gabi', role: 'member', email: '' },
-    { id: 'opa-klaus', name: 'Opa Klaus', role: 'member', email: '' },
-    { id: 'tante-jule', name: 'Tante Jule', role: 'member', email: '' },
-  ];
-  const xmas = `${y}-12-24`;
-  const feste = [
-    { id: 'f-xmas-malia', kidId: 'malia', anlass: 'Weihnachten', datum: xmas, auto: true },
-    { id: 'f-xmas-nele', kidId: 'nele', anlass: 'Weihnachten', datum: xmas, auto: true },
-  ];
-  const w = (festId, title, extra = {}) => ({
-    id: uid(), festId, title, desc: '', price: null, links: [], prio: false, details: '', qty: 1,
-    status: 'offen', by: null, createdBy: 'caro', createdAt: nowIso(), ...extra,
-  });
-  const wishes = [
-    w('f-xmas-malia', 'Holz-Puppenhaus', { desc: 'Mit Möbeln, ca. 60 cm hoch', price: 89.99, prio: true, emoji: '🏡', links: [{ url: 'https://www.amazon.de/' }] }),
-    w('f-xmas-malia', 'Winterstiefel', { desc: 'Gefüttert, gern in Beige', details: 'Größe 28', price: 49, prio: true, emoji: '👢', links: [{ url: 'https://www.zalando.de/' }] }),
-    w('f-xmas-malia', 'Kinder-Fahrradhelm', { details: 'Größe S (48–52 cm), rosa', price: 34.95, emoji: '🚲', status: 'reserviert', by: 'tante-jule', links: [{ url: 'https://www.decathlon.de/' }] }),
-    w('f-xmas-malia', 'Tonie-Figur „Bibi & Tina“', { desc: 'Folge 1', price: 16.99, emoji: '🎧', links: [{ url: 'https://www.thalia.de/' }] }),
-    w('f-xmas-malia', 'Bügelperlen-Set', { desc: 'Pastellfarben', price: 12.5, emoji: '📿', status: 'gekauft', by: 'opa-klaus' }),
-    w('f-xmas-nele', 'Stapelturm aus Holz', { desc: 'Regenbogen-Farben', price: 19.9, prio: true, emoji: '🌈', links: [{ url: 'https://www.amazon.de/' }] }),
-    w('f-xmas-nele', 'Kuschelhase', { desc: 'Jellycat, mittel', price: 29, emoji: '🐰', status: 'reserviert', by: 'oma-gabi' }),
-    w('f-xmas-nele', 'Fühlbuch „Tiere“', { price: 9.99, emoji: '📖', links: [{ url: 'https://www.thalia.de/' }] }),
-  ];
-  return {
-    version: 1,
-    meId: null,
-    settings: { autoFeste: true, reminderDays: [14, 3], familyPhoto: 'private/familie.jpg', winkPhoto: true, inviteCode: uid() },
-    members, kids: [malia, nele], feste, wishes,
-    suggestions: [
-      { id: uid(), festId: 'f-xmas-nele', by: 'opa-klaus', title: 'Badewannen-Enten-Set', url: 'https://www.amazon.de/', price: 12.99, note: 'Hatte ich neulich gesehen, die sind so süß!', selfGift: true, status: 'pending', createdAt: nowIso() },
-    ],
-    notes: {},
-    notifications: [],
-  };
-}
-
-/* ---------- Store-Kern ---------- */
-let state = load();
+let state = { ...empty, splash: readSplashCache() };
 const listeners = new Set();
-
-function load() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw);
-  } catch (e) { /* ignorieren */ }
-  return seed();
-}
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { console.warn('Speichern fehlgeschlagen', e); }
-}
-function emit() { listeners.forEach((l) => l()); }
-function set(mutator) {
-  const draft = structuredClone(state);
-  mutator(draft);
-  state = draft;
-  save();
-  emit();
-}
-// Änderungen aus anderen Tabs übernehmen (simuliert mehrere Nutzer)
-window.addEventListener('storage', (e) => {
-  if (e.key === KEY && e.newValue) { state = JSON.parse(e.newValue); emit(); }
-});
+const emit = () => listeners.forEach((l) => l());
+const patch = (p) => { state = { ...state, ...p }; emit(); };
 
 export const getState = () => state;
 export function useStore(selector = (s) => s) {
   const s = useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => state);
   return selector(s);
+}
+
+function readSplashCache() {
+  try { return JSON.parse(localStorage.getItem(SPLASH_KEY)) || {}; } catch { return {}; }
+}
+async function toDataUrl(url) {
+  const blob = await (await fetch(url)).blob();
+  return new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
+}
+/* Familienfoto + Zwinker-Bild lokal merken, damit der Startbildschirm sofort (auch offline) erscheint */
+async function cacheSplash(settings) {
+  try {
+    const cache = readSplashCache();
+    const next = { photoPath: settings.familyPhotoPath || null, winkPath: settings.winkPath || null, winkEnabled: settings.winkEnabled };
+    if (next.photoPath !== cache.photoPath) next.photo = settings.familyPhoto ? await toDataUrl(settings.familyPhoto) : null; else next.photo = cache.photo;
+    if (next.winkPath !== cache.winkPath) next.wink = settings.winkUrl ? await toDataUrl(settings.winkUrl) : null; else next.wink = cache.wink;
+    localStorage.setItem(SPLASH_KEY, JSON.stringify(next));
+    patch({ splash: next });
+  } catch (e) { console.warn('Startfoto nicht gespeichert', e); }
+}
+
+/* ---------- Fehler an die Oberfläche melden ---------- */
+function fail(error) {
+  const msg = error?.message || String(error);
+  window.dispatchEvent(new CustomEvent('ww-error', { detail: msg }));
+  throw error;
+}
+const ok = ({ data, error }) => { if (error) fail(error); return data; };
+
+/* ---------- Laden ---------- */
+const mapKid = (k, urls) => ({ id: k.id, name: k.name, birthday: k.birthday, photoPath: k.photo_path, photo: k.photo_path ? urls[k.photo_path] || null : null });
+const mapFest = (f) => ({ id: f.id, kidId: f.kid_id, anlass: f.anlass, title: f.title, datum: f.datum, note: f.note, auto: f.auto, archived: f.archived });
+export const mapWish = (w) => ({
+  id: w.id, festId: w.fest_id, title: w.title, desc: w.descr || '', details: w.details || '', qty: w.qty || 1,
+  price: w.price == null ? null : Number(w.price), links: w.links || [], prio: !!w.prio, emoji: w.emoji, image: w.image,
+  status: w.status, by: w.reserved_by, createdBy: w.created_by, createdAt: w.created_at, fromSuggestion: w.from_suggestion,
+});
+const mapSugg = (x) => ({
+  id: x.id, festId: x.fest_id, by: x.by_id, title: x.title, url: x.url, price: x.price == null ? null : Number(x.price),
+  note: x.note, selfGift: x.self_gift, status: x.status, reason: x.reason, createdAt: x.created_at,
+});
+
+let loading = null;
+let reloadAgain = false;
+export async function reload() {
+  if (loading) { reloadAgain = true; return loading; }
+  loading = (async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) { patch({ ...empty, status: 'signedOut', splash: state.splash }); return; }
+    const uid = session.user.id;
+    const { data: me } = await supabase.from('members').select('id').eq('id', uid).maybeSingle();
+    if (!me) {
+      const { data: has } = await supabase.rpc('family_has_members');
+      patch({ status: 'needsJoin', session, meId: uid, familyHasMembers: !!has });
+      return;
+    }
+    const [members, kids, feste, wishes, suggestions, notes, notifs, reads, settings] = await Promise.all([
+      supabase.from('members').select('*').order('created_at'),
+      supabase.from('kids').select('*').order('created_at'),
+      supabase.from('feste').select('*').order('datum'),
+      supabase.from('wishes').select('*').order('created_at'),
+      supabase.from('suggestions').select('*').order('created_at'),
+      supabase.from('notes').select('*'),
+      supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(100),
+      supabase.from('notification_reads').select('notification_id'),
+      supabase.from('settings').select('*').eq('id', 1).maybeSingle(),
+    ]);
+    for (const r of [members, kids, feste, wishes, suggestions, notes, notifs, reads, settings]) if (r.error) fail(r.error);
+    const st = settings.data || {};
+    const paths = [...kids.data.map((k) => k.photo_path), st.family_photo_path, st.wink_path].filter(Boolean);
+    const urls = {};
+    if (paths.length) {
+      const { data: signed } = await supabase.storage.from('photos').createSignedUrls(paths, 60 * 60 * 24 * 7);
+      (signed || []).forEach((x) => { if (x.signedUrl) urls[x.path] = x.signedUrl; });
+    }
+    const readSet = new Set(reads.data.map((r) => r.notification_id));
+    const settingsMapped = {
+      autoFeste: st.auto_feste, reminderDays: st.reminder_days || [], inviteCode: st.invite_code,
+      familyPhotoPath: st.family_photo_path, familyPhoto: urls[st.family_photo_path] || null,
+      winkPath: st.wink_path, winkUrl: urls[st.wink_path] || null, winkEnabled: st.wink_enabled, dismissedAuto: st.dismissed_auto || [],
+    };
+    patch({
+      status: 'ready', session, meId: uid,
+      members: members.data,
+      kids: kids.data.map((k) => mapKid(k, urls)),
+      feste: feste.data.map(mapFest),
+      wishes: wishes.data.map(mapWish),
+      suggestions: suggestions.data.map(mapSugg),
+      notes: Object.fromEntries(notes.data.map((n) => [`${uid}:${n.wish_id}`, n.text])),
+      notifications: notifs.data.map((n) => ({ id: n.id, to: n.to_target, text: n.text, at: n.created_at, from: n.from_id, festId: n.fest_id, link: n.link, readBy: readSet.has(n.id) ? [uid] : [] })),
+      settings: settingsMapped,
+    });
+    cacheSplash(settingsMapped);
+  })();
+  try { await loading; } finally {
+    loading = null;
+    if (reloadAgain) { reloadAgain = false; reload(); }
+  }
+}
+
+/* Start: Sitzung prüfen, Automatik anstoßen, live auf Änderungen hören */
+let channel = null;
+let debounce = null;
+export async function start() {
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') setTimeout(() => boot(), 0);
+  });
+  await boot();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.status === 'ready') reload(); });
+}
+async function boot() {
+  await reload();
+  if (state.status === 'ready') {
+    await supabase.rpc('run_automations');
+    await reload();
+    if (!channel) {
+      channel = supabase.channel('ww-live')
+        .on('postgres_changes', { event: '*', schema: 'public' }, () => { clearTimeout(debounce); debounce = setTimeout(reload, 300); })
+        .subscribe();
+    }
+  } else if (channel) { supabase.removeChannel(channel); channel = null; }
 }
 
 /* ---------- Abgeleitete Werte ---------- */
@@ -133,225 +183,172 @@ export const kidById = (id, s = state) => s.kids.find((k) => k.id === id);
 export const festById = (id, s = state) => s.feste.find((f) => f.id === id);
 export const wishesOf = (festId, s = state) => s.wishes.filter((w) => w.festId === festId);
 export const openCount = (festId, s = state) => wishesOf(festId, s).filter((w) => w.status === 'offen').length;
-export const activeFeste = (s = state) =>
-  s.feste.filter((f) => !f.archived).sort((a, b) => a.datum.localeCompare(b.datum) || a.kidId.localeCompare(b.kidId));
+export const activeFeste = (s = state) => s.feste.filter((f) => !f.archived).sort((a, b) => a.datum.localeCompare(b.datum) || (kidById(a.kidId, s)?.name || '').localeCompare(kidById(b.kidId, s)?.name || ''));
 export const archivedFeste = (s = state) => s.feste.filter((f) => f.archived).sort((a, b) => b.datum.localeCompare(a.datum));
-export function festTitle(f, s = state) {
-  const kid = kidById(f.kidId, s);
+export function festTitle(f, s = state, kidOverride) {
+  const kid = kidOverride || kidById(f.kidId, s);
   if (f.anlass === 'Geburtstag') {
     const age = ageOn(kid?.birthday, f.datum);
     return { main: kid?.name || 'Geburtstag', sub: age != null ? `wird ${age}` : 'Geburtstag' };
   }
   return { main: f.title || f.anlass, sub: kid?.name || '' };
 }
-export const festEmoji = (f) => f.emoji || ANLAESSE[f.anlass] || '🎁';
+export const festEmoji = (f) => ANLAESSE[f.anlass] || '🎁';
 export const myWishes = (s = state) => s.wishes.filter((w) => w.by === s.meId);
 export const pendingSuggestions = (s = state) => s.suggestions.filter((x) => x.status === 'pending');
-export const myNotifications = (s = state) => {
-  const m = me(s);
-  if (!m) return [];
-  return s.notifications
-    .filter((n) => n.to === 'all' || n.to === m.id || (n.to === 'admins' && m.role === 'admin'))
-    .filter((n) => n.from !== m.id)
-    .sort((a, b) => b.at.localeCompare(a.at));
-};
-export const unreadCount = (s = state) => myNotifications(s).filter((n) => !n.readBy?.includes(s.meId)).length;
+export const myNotifications = (s = state) => s.notifications.filter((n) => n.from !== s.meId);
+export const unreadCount = (s = state) => myNotifications(s).filter((n) => !n.readBy.includes(s.meId)).length;
 
-function notify(d, to, text, extra = {}) {
-  d.notifications.push({ id: uid(), to, text, at: nowIso(), from: d.meId, readBy: [], ...extra });
-  if (d.notifications.length > 200) d.notifications.splice(0, d.notifications.length - 200);
+/* ---------- Hilfen ---------- */
+const kidName = (festId) => kidById(festById(festId)?.kidId)?.name || '';
+const notify = (to, text, extra = {}) => supabase.from('notifications').insert({ to_target: to, text, fest_id: extra.festId || null, link: extra.link || null });
+function dataUrlToBlob(dataUrl) {
+  const [head, b64] = dataUrl.split(',');
+  const mime = head.match(/:(.*?);/)[1];
+  const bin = atob(b64); const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: mime });
 }
-
-/* ---------- Automatik: wiederkehrende Feste + Archiv ---------- */
-export function runAutomations() {
-  set((d) => {
-    const today = todayIso();
-    // vergangene Feste archivieren
-    d.feste.forEach((f) => { if (!f.archived && f.datum < today) { f.archived = true; f.archivedAt = nowIso(); } });
-    if (!d.settings.autoFeste) return;
-    const y = new Date().getFullYear();
-    const horizon = new Date(); horizon.setMonth(horizon.getMonth() + 12);
-    const horizonIso = horizon.toISOString().slice(0, 10);
-    const want = [];
-    for (const kid of d.kids) {
-      for (const yr of [y, y + 1]) {
-        want.push({ kidId: kid.id, anlass: 'Weihnachten', datum: `${yr}-12-24` });
-        want.push({ kidId: kid.id, anlass: 'Ostern', datum: easterSunday(yr) });
-        if (kid.birthday) want.push({ kidId: kid.id, anlass: 'Geburtstag', datum: `${yr}${kid.birthday.slice(4)}` });
-      }
-    }
-    for (const w of want) {
-      if (w.datum < today || w.datum > horizonIso) continue;
-      const exists = d.feste.some((f) => f.kidId === w.kidId && f.anlass === w.anlass && f.datum === w.datum);
-      const dismissed = (d.settings.dismissedAuto || []).includes(`${w.kidId}|${w.anlass}|${w.datum}`);
-      if (!exists && !dismissed) d.feste.push({ id: 'f-' + uid(), ...w, auto: true });
-    }
-  });
+async function uploadPhoto(name, dataUrlOrFile) {
+  const body = typeof dataUrlOrFile === 'string' ? dataUrlToBlob(dataUrlOrFile) : dataUrlOrFile;
+  const ext = (body.type || '').includes('png') ? 'png' : 'jpg';
+  const path = `${name}-${Date.now()}.${ext}`;
+  ok(await supabase.storage.from('photos').upload(path, body, { contentType: body.type || 'image/jpeg', upsert: true }));
+  return path;
 }
+const wishRow = (d) => ({
+  fest_id: d.festId, title: d.title, descr: d.desc || null, details: d.details || null, qty: Number(d.qty) || 1,
+  price: d.price === '' || d.price == null ? null : d.price, links: d.links || [], prio: !!d.prio, emoji: d.emoji || null, image: d.image || null,
+});
+async function after(p) { const r = await p; await reload(); return r; }
 
-/* ---------- Aktionen: Anmeldung (Demo) ---------- */
+/* ---------- Aktionen ---------- */
 export const actions = {
-  login(memberId) { set((d) => { d.meId = memberId; }); },
-  logout() { set((d) => { d.meId = null; }); },
-  join(name) {
-    const id = 'm-' + uid();
-    set((d) => {
-      d.members.push({ id, name: name.trim(), role: 'member', email: '' });
-      d.meId = id;
-      notify(d, 'admins', `${name.trim()} ist der Familie beigetreten 👋`);
-    });
+  /* Anmeldung per E-Mail (Link oder 6-stelliger Code) */
+  async sendLogin(email) {
+    ok(await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } }));
+  },
+  async verifyCode(email, token) {
+    ok(await supabase.auth.verifyOtp({ email: email.trim(), token: token.trim(), type: 'email' }));
+    await boot();
+  },
+  async logout() {
+    await supabase.auth.signOut();
+    patch({ ...empty, status: 'signedOut', splash: state.splash });
+  },
+  async join(name, code) {
+    ok(await supabase.rpc('join_family', { p_code: code || null, p_name: name.trim() }));
+    localStorage.removeItem('wunschwerk:invite');
+    await boot();
+  },
+
+  /* Reservieren */
+  reserve: (id) => after(supabase.rpc('reserve_wish', { p_wish: id }).then(ok)),
+  setBought: (id, bought) => after(supabase.rpc('set_bought', { p_wish: id, p_bought: bought }).then(ok)),
+  release: (id) => after(supabase.rpc('release_wish', { p_wish: id }).then(ok)),
+  setNote: (wishId, text) => after(supabase.from('notes').upsert({ member_id: state.meId, wish_id: wishId, text }).then(ok)),
+
+  /* Wünsche */
+  async saveWish(d) {
+    if (d.id) ok(await supabase.from('wishes').update(wishRow(d)).eq('id', d.id));
+    else {
+      ok(await supabase.from('wishes').insert({ ...wishRow(d), created_by: state.meId }));
+      await notify('all', `Neuer Wunsch für ${kidName(d.festId)}: „${d.title}“ ✨`, { festId: d.festId });
+    }
+    await reload();
+  },
+  deleteWish: (id) => after(supabase.from('wishes').delete().eq('id', id).then(ok)),
+
+  /* Feste */
+  async saveFest(d) {
+    const row = { kid_id: d.kidId, anlass: d.anlass, title: d.anlass === 'Sonstiges' ? d.title : null, datum: d.datum, note: d.note || null };
+    let id = d.id;
+    if (id) ok(await supabase.from('feste').update(row).eq('id', id));
+    else {
+      id = ok(await supabase.from('feste').insert(row).select('id').single()).id;
+      const kid = kidById(d.kidId);
+      await notify('all', `Neues Fest: ${d.anlass === 'Sonstiges' ? d.title : d.anlass} für ${kid?.name || ''} am ${fmtDate(d.datum)} 🎉`, { festId: id });
+    }
+    await reload();
     return id;
   },
-
-  /* ---------- Reservieren ---------- */
-  reserve(wishId) {
-    set((d) => {
-      const w = d.wishes.find((x) => x.id === wishId);
-      if (!w || w.status !== 'offen') return;
-      w.status = 'reserviert'; w.by = d.meId; w.reservedAt = nowIso();
-      const f = d.feste.find((x) => x.id === w.festId);
-      const kid = d.kids.find((k) => k.id === f?.kidId);
-      notify(d, 'admins', `${memberName(d.meId, d)} kümmert sich um „${w.title}“ für ${kid?.name || ''} 🎁`, { festId: w.festId });
-    });
+  async deleteFest(id) {
+    const f = festById(id);
+    if (f?.auto) ok(await supabase.from('settings').update({ dismissed_auto: [...state.settings.dismissedAuto, `${f.kidId}|${f.anlass}|${f.datum}`] }).eq('id', 1));
+    ok(await supabase.from('feste').delete().eq('id', id));
+    await reload();
   },
-  setBought(wishId, bought) {
-    set((d) => {
-      const w = d.wishes.find((x) => x.id === wishId);
-      if (!w || w.by !== d.meId) return;
-      w.status = bought ? 'gekauft' : 'reserviert';
-    });
-  },
-  release(wishId) {
-    set((d) => {
-      const w = d.wishes.find((x) => x.id === wishId);
-      if (!w || (w.by !== d.meId && me(d)?.role !== 'admin')) return;
-      w.status = 'offen'; w.by = null;
-      notify(d, 'all', `„${w.title}“ ist wieder frei`, { festId: w.festId });
-    });
-  },
-  setNote(wishId, text) {
-    set((d) => { d.notes[`${d.meId}:${wishId}`] = text; });
+  archiveFest: (id, archived = true) => after(supabase.from('feste').update({ archived, archived_at: archived ? new Date().toISOString() : null }).eq('id', id).then(ok)),
+  async carryOver(fromId, toId) {
+    const open = wishesOf(fromId).filter((w) => w.status === 'offen');
+    if (open.length) ok(await supabase.from('wishes').insert(open.map((w) => ({ ...wishRow({ ...w, festId: toId }), created_by: state.meId }))));
+    await reload();
+    return open.length;
   },
 
-  /* ---------- Wünsche (Admin) ---------- */
-  saveWish(data) {
-    set((d) => {
-      if (data.id) {
-        const w = d.wishes.find((x) => x.id === data.id);
-        Object.assign(w, data);
-      } else {
-        const w = { id: uid(), status: 'offen', by: null, createdBy: d.meId, createdAt: nowIso(), qty: 1, links: [], ...data };
-        d.wishes.push(w);
-        const f = d.feste.find((x) => x.id === w.festId);
-        const kid = d.kids.find((k) => k.id === f?.kidId);
-        notify(d, 'all', `Neuer Wunsch für ${kid?.name || ''}: „${w.title}“ ✨`, { festId: w.festId });
-      }
-    });
+  /* Vorschläge */
+  async suggest(d) {
+    ok(await supabase.from('suggestions').insert({ fest_id: d.festId, by_id: state.meId, title: d.title, url: d.url || null, price: d.price ?? null, note: d.note || null, self_gift: !!d.selfGift }));
+    await notify('admins', `${memberName(state.meId)} schlägt „${d.title}“ vor 💡`, { link: 'freigaben' });
+    await reload();
   },
-  deleteWish(id) { set((d) => { d.wishes = d.wishes.filter((w) => w.id !== id); }); },
+  acceptSuggestion: (id) => after(supabase.rpc('decide_suggestion', { p_id: id, p_accept: true }).then(ok)),
+  rejectSuggestion: (id, reason) => after(supabase.rpc('decide_suggestion', { p_id: id, p_accept: false, p_reason: reason || null }).then(ok)),
 
-  /* ---------- Feste (Admin) ---------- */
-  saveFest(data) {
-    let id = data.id;
-    set((d) => {
-      if (id) Object.assign(d.feste.find((f) => f.id === id), data);
-      else {
-        id = 'f-' + uid();
-        d.feste.push({ ...data, id, auto: false });
-        const kid = d.kids.find((k) => k.id === data.kidId);
-        notify(d, 'all', `Neues Fest: ${data.title || data.anlass} für ${kid?.name || ''} am ${fmtDate(data.datum)} 🎉`, { festId: id });
-      }
-    });
-    return id;
+  /* Kinder */
+  async saveKid(d) {
+    const row = { name: d.name, birthday: d.birthday || null };
+    let id = d.id;
+    if (id) ok(await supabase.from('kids').update(row).eq('id', id));
+    else id = ok(await supabase.from('kids').insert(row).select('id').single()).id;
+    if (d.photo && d.photo.startsWith('data:')) {
+      const path = await uploadPhoto(`kind-${id}`, d.photo);
+      ok(await supabase.from('kids').update({ photo_path: path }).eq('id', id));
+    }
+    await supabase.rpc('run_automations');
+    await reload();
   },
-  deleteFest(id) {
-    set((d) => {
-      const f = d.feste.find((x) => x.id === id);
-      if (f?.auto) d.settings.dismissedAuto = [...(d.settings.dismissedAuto || []), `${f.kidId}|${f.anlass}|${f.datum}`];
-      d.feste = d.feste.filter((x) => x.id !== id);
-      d.wishes = d.wishes.filter((w) => w.festId !== id);
-    });
+  deleteKid: (id) => after(supabase.from('kids').delete().eq('id', id).then(ok)),
+
+  /* Familie */
+  async setRole(memberId, role) {
+    ok(await supabase.from('members').update({ role }).eq('id', memberId));
+    await notify(memberId, role === 'admin' ? 'Du bist jetzt Admin 🛠️' : 'Deine Admin-Rechte wurden entfernt');
+    await reload();
   },
-  archiveFest(id, archived = true) {
-    set((d) => { const f = d.feste.find((x) => x.id === id); f.archived = archived; f.archivedAt = archived ? nowIso() : null; });
-  },
-  carryOver(fromId, toId) {
-    let n = 0;
-    set((d) => {
-      d.wishes.filter((w) => w.festId === fromId && w.status === 'offen').forEach((w) => {
-        d.wishes.push({ ...structuredClone(w), id: uid(), festId: toId, createdAt: nowIso() });
-        n++;
-      });
-    });
-    return n;
+  async removeMember(memberId) {
+    ok(await supabase.from('wishes').update({ status: 'offen', reserved_by: null, reserved_at: null }).eq('reserved_by', memberId));
+    ok(await supabase.from('members').delete().eq('id', memberId));
+    await reload();
   },
 
-  /* ---------- Vorschläge ---------- */
-  suggest(data) {
-    set((d) => {
-      d.suggestions.push({ id: uid(), by: d.meId, status: 'pending', createdAt: nowIso(), ...data });
-      notify(d, 'admins', `${memberName(d.meId, d)} schlägt „${data.title}“ vor 💡`, { link: 'freigaben' });
-    });
+  /* Einstellungen */
+  async setSettings(p) {
+    const row = {};
+    if ('autoFeste' in p) row.auto_feste = p.autoFeste;
+    if ('reminderDays' in p) row.reminder_days = p.reminderDays;
+    if ('winkEnabled' in p) row.wink_enabled = p.winkEnabled;
+    if (p.familyPhotoFile) row.family_photo_path = await uploadPhoto('familie', p.familyPhotoFile);
+    if (p.winkFile) row.wink_path = await uploadPhoto('zwinkern', p.winkFile);
+    if ('winkPath' in p) row.wink_path = p.winkPath;
+    ok(await supabase.from('settings').update(row).eq('id', 1));
+    if ('autoFeste' in p) await supabase.rpc('run_automations');
+    await reload();
   },
-  acceptSuggestion(id) {
-    set((d) => {
-      const s = d.suggestions.find((x) => x.id === id);
-      s.status = 'accepted'; s.decidedAt = nowIso();
-      const w = {
-        id: uid(), festId: s.festId, title: s.title, desc: s.note || '', price: s.price ?? null,
-        links: s.url ? [{ url: s.url }] : [], prio: false, details: '', qty: 1,
-        status: s.selfGift ? 'reserviert' : 'offen', by: s.selfGift ? s.by : null,
-        createdBy: s.by, createdAt: nowIso(), fromSuggestion: true,
-      };
-      d.wishes.push(w);
-      notify(d, s.by, `Dein Vorschlag „${s.title}“ wurde angenommen ✓${s.selfGift ? ' Er liegt schon auf deinem Zettel.' : ''}`, { festId: s.festId });
-    });
+  async newInviteCode() {
+    const code = crypto.randomUUID().replace(/-/g, '');
+    ok(await supabase.from('settings').update({ invite_code: code }).eq('id', 1));
+    await reload();
   },
-  rejectSuggestion(id, reason) {
-    set((d) => {
-      const s = d.suggestions.find((x) => x.id === id);
-      s.status = 'rejected'; s.reason = reason; s.decidedAt = nowIso();
-      notify(d, s.by, `Dein Vorschlag „${s.title}“ passt leider nicht${reason ? `: ${reason}` : '.'}`);
-    });
+  async markAllRead() {
+    const unread = myNotifications().filter((n) => !n.readBy.includes(state.meId));
+    if (!unread.length) return;
+    await supabase.from('notification_reads').upsert(unread.map((n) => ({ notification_id: n.id, member_id: state.meId })));
+    await reload();
   },
-
-  /* ---------- Kinder & Familie (Admin) ---------- */
-  saveKid(data) {
-    set((d) => {
-      if (data.id && d.kids.some((k) => k.id === data.id)) Object.assign(d.kids.find((k) => k.id === data.id), data);
-      else d.kids.push({ ...data, id: 'k-' + uid() });
-    });
-  },
-  deleteKid(id) {
-    set((d) => {
-      const festIds = d.feste.filter((f) => f.kidId === id).map((f) => f.id);
-      d.kids = d.kids.filter((k) => k.id !== id);
-      d.feste = d.feste.filter((f) => f.kidId !== id);
-      d.wishes = d.wishes.filter((w) => !festIds.includes(w.festId));
-    });
-  },
-  setRole(memberId, role) {
-    set((d) => {
-      const m = d.members.find((x) => x.id === memberId);
-      m.role = role;
-      notify(d, memberId, role === 'admin' ? 'Du bist jetzt Admin 🛠️' : 'Deine Admin-Rechte wurden entfernt');
-    });
-  },
-  removeMember(memberId) {
-    set((d) => {
-      d.members = d.members.filter((m) => m.id !== memberId);
-      d.wishes.forEach((w) => { if (w.by === memberId) { w.by = null; w.status = 'offen'; } });
-    });
-  },
-  renameMember(memberId, name) { set((d) => { d.members.find((m) => m.id === memberId).name = name; }); },
-  setSettings(patch) { set((d) => { Object.assign(d.settings, patch); }); },
-  markAllRead() {
-    set((d) => { myNotifications(d).forEach((n) => { const real = d.notifications.find((x) => x.id === n.id); if (!real.readBy.includes(d.meId)) real.readBy.push(d.meId); }); });
-  },
-  resetDemo() { state = seed(); save(); emit(); },
 };
 
-/* ---------- Bild-Helfer: Foto verkleinern und als Data-URL speichern ---------- */
+/* ---------- Bild-Helfer ---------- */
 export function resizeImage(file, max = 360) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -366,8 +363,6 @@ export function resizeImage(file, max = 360) {
     img.src = URL.createObjectURL(file);
   });
 }
-
-/* Shop-Name aus einem Link ableiten */
 export function shopName(url) {
   try {
     const h = new URL(url).hostname.replace(/^www\./, '');
