@@ -94,8 +94,8 @@ nav button.on{background:var(--sand);color:var(--ink)}
 {{SHEET}}
 <script>{{SHARED_JS}}</script>
 <script>
-let view='feste', current='xmas-nele';
-const COL={'xmas-nele':'#EDCFC6','xmas-lotta':'#D5DCC2','bday-nele':'#F2D99A','ostern-lotta':'#CFDCE3'};
+let view='feste', current='xmas-malia';
+const COL={'xmas-malia':'#EDCFC6','xmas-nele':'#D5DCC2','bday-malia':'#F2D99A','ostern-nele':'#CFDCE3'};
 const app=document.getElementById('app');
 function go(v){view=v;document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();window.scrollTo({top:0,behavior:'smooth'})}
 function pick(id,el){current=id;render();}

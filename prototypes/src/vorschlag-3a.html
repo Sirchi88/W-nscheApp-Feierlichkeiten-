@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2A1A11">
-<title>Vorschlag 3A · Abendlicht · Geist</title>
+<title>Wunschwerk · Vorlage 3A</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -97,6 +97,24 @@ h1 i,h2 i,.tl b i,.head .brand i,.sp-title i{font-style:normal}
 .tk h3{font-size:18.5px;line-height:1.2}
 .list-h h2{font-size:25px}.tl b{font-size:20px;margin:3px 0}.receipt h2{font-size:28px}.head .brand{font-size:20px}.sheet-card h3{font-size:24px!important}
 
+
+/* Kinder: Geisterbild im Hintergrund + Pop-up beim Antippen */
+.hero{position:relative;isolation:isolate}
+.kid-ghost{position:absolute;z-index:-1;left:50%;top:44%;width:300px;height:300px;transform:translate(-50%,-50%);border-radius:50%;background-size:cover;background-position:center;opacity:.13;filter:saturate(.6) sepia(.35);
+ -webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:ghostIn .8s ease both}
+@keyframes ghostIn{from{opacity:0;transform:translate(-50%,-50%) scale(.9)}}
+.seg button{display:inline-flex;align-items:center;gap:8px;padding:5px 16px 5px 5px}
+.seg .mini{width:28px;height:28px;border-radius:50%;object-fit:cover;border:1.5px solid var(--accent);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.seg button:active .mini{transform:scale(1.25)}
+.kid-pop{position:fixed;z-index:70;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;pointer-events:none;
+ background-size:cover;background-position:center;border:4px solid var(--accent);box-shadow:0 0 0 8px rgba(224,165,38,.18),0 24px 50px -12px rgba(0,0,0,.6);
+ animation:kidPop 1.25s cubic-bezier(.3,1.4,.5,1) forwards}
+.kid-pop span{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);font:700 12px var(--ui);padding:5px 11px;border-radius:999px;white-space:nowrap}
+@keyframes kidPop{0%{transform:translateY(20px) scale(.2) rotate(-12deg);opacity:0}25%{transform:translateY(-95px) scale(1.05) rotate(4deg);opacity:1}40%{transform:translateY(-90px) scale(1) rotate(0)}80%{transform:translateY(-90px) scale(1);opacity:1}100%{transform:translateY(-110px) scale(.85);opacity:0}}
+.heart-fly{position:fixed;z-index:71;pointer-events:none;color:var(--accent);font-size:16px;animation:heartFly 1.1s ease-out forwards}
+@keyframes heartFly{from{transform:translate(0,0) scale(.4);opacity:1}to{transform:translate(var(--hx),-150px) scale(1.1);opacity:0}}
+.hero .who-kid{display:inline-block;width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:-6px;margin-right:6px;border:1px solid var(--accent);cursor:pointer}
+.tl .ava{float:right;width:34px;height:34px;border-radius:50%;object-fit:cover;opacity:.85;border:1.5px solid var(--line);margin-top:6px}
 </style>
 </head>
 <body>
@@ -110,18 +128,25 @@ h1 i,h2 i,.tl b i,.head .brand i,.sp-title i{font-style:normal}
 {{SHEET}}
 <script>{{SHARED_JS}}</script>
 <script>
-let view='feste', current='xmas-nele', lastStamp=null;
+let view='feste', current='xmas-malia', lastStamp=null;
 const app=document.getElementById('app');
 const PHOTO=document.querySelector('.sp-zoom img')?.src||'';
 function go(v){view=v;document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();window.scrollTo({top:0,behavior:'smooth'})}
-function pick(id){current=id;render();window.scrollTo({top:0,behavior:'smooth'})}
+const KIDS={Malia:'{{KID_MALIA}}',Nele:'{{KID_NELE}}'};
+function pick(id,ev){const el=ev&&ev.currentTarget,inSeg=el&&el.closest('.seg'),r=inSeg&&el.getBoundingClientRect();current=id;render();if(inSeg)popKid(festById(id).kind,r);else window.scrollTo({top:0,behavior:'smooth'})}
+function popKid(kind,ev){
+  const r=ev.getBoundingClientRect?ev.getBoundingClientRect():ev.currentTarget?ev.currentTarget.getBoundingClientRect():ev,x=r.left+r.width/2,y=r.top+r.height/2;
+  document.querySelectorAll('.kid-pop').forEach(e=>e.remove());
+  const d=document.createElement('div');d.className='kid-pop';d.style.cssText=`left:${x}px;top:${y}px;background-image:url(${KIDS[kind]})`;d.innerHTML=`<span>${kind} ♥</span>`;
+  document.body.appendChild(d);setTimeout(()=>d.remove(),1300);
+  for(let i=0;i<5;i++){const h=document.createElement('i');h.className='heart-fly';h.textContent='♥';h.style.cssText=`left:${x+(Math.random()*60-30)}px;top:${y-20}px;--hx:${Math.random()*80-40}px;animation-delay:${i*90}ms`;document.body.appendChild(h);setTimeout(()=>h.remove(),1600)}}
 function act(id,e){const r=toggleReserve(id);const w=STATE.wuensche.find(x=>x.id===id);
   if(r==='reserviert'){lastStamp=id;confetti(e.clientX,e.clientY,['#E0A526','#EFE2CF','#c9874a']);toast('Vergeben an dich: '+w.titel);bump()}
   if(r==='gekauft')toast('Als gekauft markiert ✓');
   if(r==='freigegeben'){toast('Wieder freigegeben');bump()}
   render();lastStamp=null}
 function bump(){const b=document.getElementById('badge');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}
-const head=()=>`<div class="head"><img src="${PHOTO}" alt=""><div class="brand">Wunsch<i>zettel</i></div><div class="mono">Hallo Gabi<br>${fmtDate('2026-12-13',{day:'2-digit',month:'2-digit',year:'numeric'})}</div></div>`;
+const head=()=>`<div class="head"><img src="${PHOTO}" alt=""><div class="brand">Wunsch<i>werk</i></div><div class="mono">Hallo Gabi<br>${fmtDate('2026-12-13',{day:'2-digit',month:'2-digit',year:'numeric'})}</div></div>`;
 function ticket(w,i){
   let a;
   if(w.status==='offen')a=`<button class="take" onclick="act(${w.id},event)">Nehme ich</button>`;
@@ -135,14 +160,14 @@ function render(){
   if(view==='mine')return renderMine();
   const f=festById(current),ws=wuenscheVon(current),t=tageBis(f.datum);
   const same=STATE.feste.filter(x=>x.anlass===f.anlass&&x.datum===f.datum);
-  app.innerHTML=head()+`<div class="hero"><div class="mono">${f.emoji} ${fmtDate(f.datum,{weekday:'long',day:'numeric',month:'long'})}</div>
+  app.innerHTML=head()+`<div class="hero"><div class="kid-ghost" style="background-image:url(${KIDS[f.kind]})"></div><div class="mono"><img class="who-kid" src="${KIDS[f.kind]}" alt="${f.kind}" onclick="popKid('${f.kind}',event)">${f.emoji} ${fmtDate(f.datum,{weekday:'long',day:'numeric',month:'long'})}</div>
    <h1>${f.anlass==='Geburtstag'?f.kind+' <i>'+f.zusatz+'</i>':f.anlass}</h1>
    <div class="mono">noch</div><span class="big">${t}</span><div class="mono">Tage</div>
-   ${same.length>1?`<div class="seg">${same.map(x=>`<button class="${x.id===current?'on':''}" onclick="pick('${x.id}')">${x.kind}</button>`).join('')}</div>`:''}</div>
+   ${same.length>1?`<div class="seg">${same.map(x=>`<button class="${x.id===current?'on':''}" onclick="pick('${x.id}',event)"><img class="mini" src="${KIDS[x.kind]}" alt="">${x.kind}</button>`).join('')}</div>`:''}</div>
   <div class="list-h"><h2>Wünsche von ${f.kind}</h2><span class="mono">${offenCount(current)} / ${ws.length} frei</span></div>
   ${ws.sort((a,b)=>(b.prio?1:0)-(a.prio?1:0)).map(ticket).join('')}
   <div class="list-h"><h2>Das Jahr</h2><span class="mono">Kommende Feste</span></div>
-  <div class="timeline" style="margin-top:0">${STATE.feste.map(x=>`<div class="tl ${x.id===current?'on':''}" onclick="pick('${x.id}')"><span class="mono">${fmtDate(x.datum,{day:'numeric',month:'long'})} · in ${tageBis(x.datum)} Tagen</span><b>${x.anlass} <i>${x.kind}</i></b><span class="mono">${offenCount(x.id)} Wünsche offen</span></div>`).join('')}</div>`}
+  <div class="timeline" style="margin-top:0">${STATE.feste.map(x=>`<div class="tl ${x.id===current?'on':''}" onclick="pick('${x.id}')"><img class="ava" src="${KIDS[x.kind]}" alt=""><span class="mono">${fmtDate(x.datum,{day:'numeric',month:'long'})} · in ${tageBis(x.datum)} Tagen</span><b>${x.anlass} <i>${x.kind}</i></b><span class="mono">${offenCount(x.id)} Wünsche offen</span></div>`).join('')}</div>`}
 function renderMine(){
   const m=meine();
   app.innerHTML=head()+`<div class="receipt"><h2>Mein Einkaufszettel</h2><div class="c">— NUR FÜR DICH SICHTBAR —</div>

@@ -89,7 +89,7 @@ nav .plus{background:var(--accent);color:var(--on-accent);width:44px;height:44px
 {{SHEET}}
 <script>{{SHARED_JS}}</script>
 <script>
-let view='feste', current='xmas-nele';
+let view='feste', current='xmas-malia';
 const app=document.getElementById('app');
 function go(v){view=v;document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();window.scrollTo({top:0,behavior:'smooth'})}
 function pick(id){current=id;render();}
