@@ -1,0 +1,15 @@
+<div id="sheet" onclick="if(event.target===this)closeSheet()">
+  <form class="sheet-card" onsubmit="submitSheet(event)">
+    <div class="sheet-grip"></div>
+    <h3>Geschenk vorschlagen</h3>
+    <p class="sheet-sub">Caro bekommt eine Nachricht und kann deinen Vorschlag annehmen.</p>
+    <label>Für<select></select></label>
+    <label>Link zum Produkt<input type="url" placeholder="https://amazon.de/…"></label>
+    <div class="sheet-row">
+      <label>Was ist es?<input placeholder="z. B. Lego Duplo Zug" required></label>
+      <label class="sheet-price">Preis<input inputmode="decimal" placeholder="€"></label>
+    </div>
+    <label>Notiz<input placeholder="Größe, Farbe, Idee …"></label>
+    <button type="submit">Vorschlag senden</button>
+  </form>
+</div>

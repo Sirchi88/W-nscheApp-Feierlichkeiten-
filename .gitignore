@@ -1,0 +1,5 @@
+# Private Familienfotos nicht ins (öffentliche) Repo
+prototypes/assets/*.jpg
+prototypes/assets/*.jpeg
+prototypes/assets/*.png
+prototypes/dist/

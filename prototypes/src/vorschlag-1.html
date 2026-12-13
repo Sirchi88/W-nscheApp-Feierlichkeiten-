@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#EFE2CF">
+<title>Vorschlag 1 · Café Bold</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EFE2CF;--surface:#F7EEE1;--ink:#4A2C1D;--accent:#E0A526;--on-accent:#3a2114;--line:rgba(74,44,29,.16);--display:'Anton',Impact,sans-serif;--display-w:400;--ui:'Inter',system-ui,sans-serif;
+--sp-bg:#EFE2CF;--sp-display:'Anton',Impact,sans-serif;--sp-size:46px;--sp-ui:'Inter',system-ui;--sp-track:.01em}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ui)}
+body{min-height:100vh}
+#app{max-width:520px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 18px 120px;opacity:0;transform:translateY(12px);transition:.7s cubic-bezier(.2,.8,.2,1)}
+#app.ready{opacity:1;transform:none}
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:8px 0 12px;border-bottom:1px solid var(--line)}
+.top .hi{font-size:12px;font-weight:600}
+.logo{text-align:center;font-family:var(--display);font-size:24px;letter-spacing:.01em;line-height:1}
+.logo small{display:block;font:700 7.5px/1 var(--ui);letter-spacing:.35em;margin-top:5px;opacity:.7}
+.avatar{justify-self:end;width:34px;height:34px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-weight:800;font-size:13px}
+.ticker{display:flex;justify-content:space-between;font-size:11px;font-weight:500;padding:10px 0;opacity:.85}
+.ticker b{color:var(--accent);margin:0 4px}
+.hero{position:relative;padding:18px 0 8px}
+.hero h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(54px,17vw,92px);line-height:.88;text-transform:uppercase;letter-spacing:-.005em}
+.hero .echo{font-family:var(--display);font-size:clamp(54px,17vw,92px);line-height:.88;text-transform:uppercase;color:transparent;-webkit-text-stroke:1px rgba(74,44,29,.13);margin-top:-2px;user-select:none}
+.hero .echo:nth-of-type(3){-webkit-text-stroke-color:rgba(74,44,29,.06)}
+.hero-meta{display:flex;align-items:center;justify-content:space-between;margin-top:14px;gap:12px}
+.hero-meta p{margin:0;font-size:13px;line-height:1.45;max-width:190px}
+.count{display:flex;align-items:baseline;gap:6px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;white-space:nowrap}
+.count b{font-family:var(--display);font-size:28px;font-weight:400;color:var(--accent)}
+.count span{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:22px -18px 6px;padding:0 18px;scrollbar-width:none}
+.chip{flex:none;border:1.5px solid var(--ink);background:transparent;color:var(--ink);padding:10px 16px;border-radius:999px;font:700 13px/1 var(--ui);cursor:pointer;transition:.2s}
+.chip.on{background:var(--ink);color:var(--bg)}
+.chip em{font-style:normal;opacity:.6;font-weight:500;margin-left:6px}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:22px 0 10px;font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+.sec span{font-weight:500;letter-spacing:.02em;text-transform:none;opacity:.7;font-size:12px}
+.wish{display:grid;grid-template-columns:72px 1fr;gap:14px;padding:14px;margin-bottom:10px;background:var(--surface);border-radius:20px;border:1px solid var(--line);transition:transform .3s,opacity .3s;position:relative}
+.wish.dim{opacity:.55}
+.wish .pic{width:72px;height:72px;border-radius:14px;background:#E6D3B8;display:grid;place-items:center;font-size:34px;position:relative}
+.wish .prio{position:absolute;top:-6px;left:-6px;width:24px;height:24px;background:var(--accent);border-radius:50%;font-size:12px;display:grid;place-items:center;box-shadow:0 0 0 3px var(--surface)}
+.wish h3{margin:2px 0 3px;font-size:16px;font-weight:700;line-height:1.2}
+.wish .info{font-size:12.5px;opacity:.7;margin:0 0 10px}
+.wish .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.price{font-family:var(--display);font-size:20px;letter-spacing:.01em}
+.price small{font:600 11px var(--ui);opacity:.6;margin-left:6px;letter-spacing:0;white-space:nowrap}
+.btn{white-space:nowrap;border:0;border-radius:999px;padding:10px 15px;font:800 12.5px/1 var(--ui);cursor:pointer;background:var(--accent);color:var(--on-accent);display:inline-flex;gap:6px;align-items:center;transition:transform .15s}
+.btn:active{transform:scale(.94)}
+.btn.mine{background:var(--ink);color:var(--bg)}
+.btn.done{background:#6d8b4e;color:#fff}
+.tag{font-size:11.5px;font-weight:600;opacity:.8;display:flex;align-items:center;gap:6px}
+.tag i{width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:800}
+.upcoming{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line);cursor:pointer}
+.upcoming .d{font-family:var(--display);font-size:30px;line-height:.9;text-align:center}
+.upcoming .d small{display:block;font:700 10px var(--ui);letter-spacing:.15em;text-transform:uppercase;margin-top:4px}
+.upcoming b{font-size:15px}.upcoming p{margin:2px 0 0;font-size:12px;opacity:.7}
+.arrow{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;font-weight:700}
+nav{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px;background:var(--ink);border-radius:999px;box-shadow:0 18px 40px -16px rgba(74,44,29,.6);z-index:50}
+nav button{border:0;background:transparent;color:var(--bg);font:700 13px/1 var(--ui);padding:12px 16px;border-radius:999px;cursor:pointer;display:flex;gap:7px;align-items:center;position:relative}
+nav button.on{background:var(--bg);color:var(--ink)}
+nav .plus{background:var(--accent);color:var(--on-accent);width:44px;height:44px;padding:0;justify-content:center;font-size:22px}
+.badge{min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:var(--on-accent);font-size:10.5px;display:grid;place-items:center;padding:0 5px}
+.badge.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.5)}}
+.mine-head h1{font-family:var(--display);font-weight:400;font-size:64px;line-height:.9;margin:18px 0 6px;text-transform:uppercase}
+.budget{display:flex;justify-content:space-between;align-items:flex-end;background:var(--ink);color:var(--bg);border-radius:22px;padding:18px 20px;margin:16px 0}
+.budget b{font-family:var(--display);font-weight:400;font-size:40px;color:var(--accent);line-height:1}
+.budget small{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
+.steps{display:flex;gap:6px;margin-top:10px}
+.steps button{flex:1;border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;padding:9px 6px;font:700 11.5px var(--ui);cursor:pointer}
+.steps button.on{background:var(--accent);border-color:var(--accent)}
+.note{width:100%;margin-top:8px;border:0;border-bottom:1.5px dashed var(--line);background:transparent;font:500 13px var(--ui);color:var(--ink);padding:6px 0;outline:none}
+.empty{text-align:center;padding:40px 10px;opacity:.7}
+@media (prefers-color-scheme:dark){:root{--bg:#24160E;--surface:#311F15;--ink:#EFE2CF;--line:rgba(239,226,207,.14)}.wish .pic{background:#3f2a1d}.hero .echo{-webkit-text-stroke-color:rgba(239,226,207,.13)}}
+{{SPLASH_CSS}}
+{{SHEET_CSS}}
+</style>
+</head>
+<body>
+{{SPLASH}}
+<div id="app"></div>
+<nav>
+  <button data-v="feste" class="on" onclick="go('feste')">Feste</button>
+  <button class="plus" onclick="openSheet(current)" aria-label="Vorschlag">+</button>
+  <button data-v="mine" onclick="go('mine')">Meine <span class="badge" id="badge">0</span></button>
+</nav>
+{{SHEET}}
+<script>{{SHARED_JS}}</script>
+<script>
+let view='feste', current='xmas-nele';
+const app=document.getElementById('app');
+function go(v){view=v;document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();window.scrollTo({top:0,behavior:'smooth'})}
+function pick(id){current=id;render();}
+function act(id,e){const r=toggleReserve(id);const w=STATE.wuensche.find(x=>x.id===id);
+  if(r==='reserviert'){confetti(e.clientX,e.clientY,['#E0A526','#4A2C1D','#fff','#c9874a']);toast('Du kümmerst dich um „'+w.titel+'“ 🎁');bump()}
+  if(r==='gekauft')toast('Als gekauft markiert ✓');
+  if(r==='freigegeben'){toast('Wieder freigegeben');bump()}
+  render()}
+function bump(){const b=document.getElementById('badge');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}
+function wishCard(w){
+  let action;
+  if(w.status==='offen')action=`<button class="btn" onclick="act(${w.id},event)">Ich schenk's</button>`;
+  else if(w.von===STATE.me)action=`<button class="btn ${w.status==='gekauft'?'done':'mine'}" onclick="act(${w.id},event)">${w.status==='gekauft'?'Gekauft ✓':'Deins · gekauft?'}</button>`;
+  else action=`<span class="tag"><i>${w.von[0]}</i>${w.von} ${w.status==='gekauft'?'hat\'s':'kümmert sich'}</span>`;
+  return `<div class="wish ${w.status!=='offen'&&w.von!==STATE.me?'dim':''}">
+    <div class="pic">${w.prio?'<span class="prio" title="Herzenswunsch">♥</span>':''}${w.emoji}</div>
+    <div><h3>${w.titel}</h3><p class="info">${w.info||'&nbsp;'}</p>
+    <div class="row"><div class="price">${fmtEuro(w.preis)}<small>${w.shop} ↗</small></div>${action}</div></div></div>`}
+function render(){
+  document.getElementById('badge').textContent=meine().length;
+  if(view==='mine')return renderMine();
+  const f=festById(current), ws=wuenscheVon(current), t=tageBis(f.datum);
+  const sameDate=STATE.feste.filter(x=>x.anlass===f.anlass&&x.datum===f.datum);
+  const others=STATE.feste.filter(x=>x.datum!==f.datum);
+  const word=f.anlass==='Geburtstag'?f.kind+' '+(f.zusatz||''):f.anlass;
+  app.innerHTML=`
+  <div class="top"><div class="hi">Hallo Gabi 👋</div><div class="logo">WUNSCHZETTEL<small>FAMILIE · FESTE</small></div><div class="avatar">G</div></div>
+  <div class="ticker"><span>Wünsche für unsere Kinder</span><span>Als Nächstes<b>◆</b>${f.anlass} ${f.kind}</span></div>
+  <div class="hero"><h1>${word}</h1><div class="echo">${word}</div><div class="echo">${word}</div>
+    <div class="hero-meta"><p>${f.emoji} ${fmtDate(f.datum,{weekday:'long',day:'numeric',month:'long'})}. ${offenCount(current)} von ${ws.length} Wünschen sind noch offen.</p>
+    <div class="count"><b>${t}</b><span>Tage</span></div></div></div>
+  ${sameDate.length>1?`<div class="chips">${sameDate.map(x=>`<button class="chip ${x.id===current?'on':''}" onclick="pick('${x.id}')">${x.kind}<em>${offenCount(x.id)} offen</em></button>`).join('')}</div>`:''}
+  <div class="sec">Wunschliste ${f.kind}<span>♥ = Herzenswunsch</span></div>
+  ${ws.sort((a,b)=>(b.prio?1:0)-(a.prio?1:0)).map(wishCard).join('')}
+  <div class="sec" style="margin-top:30px">Demnächst</div>
+  ${others.map(x=>`<div class="upcoming" onclick="pick('${x.id}');window.scrollTo({top:0,behavior:'smooth'})"><div class="d">${new Date(x.datum).getDate()}<small>${fmtDate(x.datum,{month:'short'})}</small></div><div><b>${x.emoji} ${x.anlass} · ${x.kind}</b><p>in ${tageBis(x.datum)} Tagen · ${offenCount(x.id)} Wünsche offen</p></div><div class="arrow">↗</div></div>`).join('')}`}
+function renderMine(){
+  const m=meine();
+  const groups=[...new Set(m.map(w=>w.fest))];
+  app.innerHTML=`<div class="top"><div class="hi">Hallo Gabi 👋</div><div class="logo">WUNSCHZETTEL<small>FAMILIE · FESTE</small></div><div class="avatar">G</div></div>
+  <div class="mine-head"><h1>Meine<br>Geschenke</h1></div>
+  <div class="budget"><div><small>Dein Budget</small><br><b>${fmtEuro(meinBudget())}</b></div><div style="text-align:right"><small>${m.filter(w=>w.status==='gekauft').length}/${m.length} gekauft</small></div></div>
+  ${m.length?groups.map(g=>{const f=festById(g);return `<div class="sec">${f.emoji} ${f.anlass} · ${f.kind}<span>in ${tageBis(f.datum)} Tagen</span></div>`+m.filter(w=>w.fest===g).map(w=>`
+    <div class="wish"><div class="pic">${w.emoji}</div><div><h3>${w.titel}</h3><div class="row"><div class="price">${fmtEuro(w.preis)}<small>${w.shop} ↗</small></div></div>
+    <div class="steps"><button class="${w.status==='reserviert'?'on':''}" onclick="setSt(${w.id},'reserviert')">Reserviert</button><button class="${w.status==='gekauft'?'on':''}" onclick="setSt(${w.id},'gekauft')">Gekauft</button><button onclick="freigeben(${w.id});toast('Wieder freigegeben');render()">Freigeben</button></div>
+    <input class="note" placeholder="Private Notiz, z. B. liegt im Schrank …"></div></div>`).join('')}).join(''):'<div class="empty">Noch nichts reserviert.<br>Tippe bei einem Wunsch auf „Ich schenk’s“.</div>'}`}
+function setSt(id,s){const w=STATE.wuensche.find(x=>x.id===id);w.status=s;render()}
+render();
+runSplash(()=>app.classList.add('ready'));
+</script>
+</body>
+</html>
