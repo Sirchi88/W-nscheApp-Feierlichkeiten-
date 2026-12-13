@@ -3,3 +3,7 @@ prototypes/assets/*.jpg
 prototypes/assets/*.jpeg
 prototypes/assets/*.png
 prototypes/dist/
+app/node_modules/
+app/dist/
+# Familienfotos bleiben privat (werden später über Supabase Storage geladen)
+app/public/private/

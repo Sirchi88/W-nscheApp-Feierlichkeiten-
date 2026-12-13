@@ -1,0 +1,13 @@
+{
+  "name": "Wunschwerk",
+  "short_name": "Wunschwerk",
+  "description": "Wünsche für unsere Kinder: zu Geburtstag, Weihnachten und Ostern.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2A1A11",
+  "theme_color": "#2A1A11",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

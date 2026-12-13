@@ -1,0 +1,253 @@
+import { useState } from 'react';
+import {
+  useStore, actions, isAdmin, pendingSuggestions, memberName, festById, kidById, fmtDate, fmtEuro, activeFeste, archivedFeste,
+  festEmoji, festTitle, openCount, wishesOf, daysUntil, ageOn, resizeImage, shopName, runAutomations,
+} from '../store.js';
+import { navigate, useToast, Empty, Sheet, Field, Toggle, KidAvatar, Initial } from '../ui.jsx';
+import { FestForm } from '../components/Forms.jsx';
+
+const TABS = [
+  ['freigaben', 'Freigaben'],
+  ['feste', 'Feste'],
+  ['kinder', 'Kinder'],
+  ['familie', 'Familie'],
+  ['archiv', 'Archiv'],
+  ['einstellungen', 'Einstellungen'],
+];
+
+export default function Verwaltung({ tab = 'freigaben' }) {
+  const s = useStore();
+  if (!isAdmin(s)) return <Empty icon="🔒">Nur für Admins.</Empty>;
+  const pending = pendingSuggestions(s).length;
+  return (
+    <>
+      <div className="page-h"><h1>Verwaltung</h1></div>
+      <div className="tabs">
+        {TABS.map(([id, label]) => (
+          <button key={id} className={tab === id ? 'on' : ''} onClick={() => navigate(`/verwaltung/${id}`)}>
+            {label}{id === 'freigaben' && pending > 0 && <span className="badge">{pending}</span>}
+          </button>
+        ))}
+      </div>
+      {tab === 'freigaben' && <Freigaben />}
+      {tab === 'feste' && <Feste />}
+      {tab === 'kinder' && <Kinder />}
+      {tab === 'familie' && <Familie />}
+      {tab === 'archiv' && <Archiv />}
+      {tab === 'einstellungen' && <Einstellungen />}
+    </>
+  );
+}
+
+/* ---------- Vorschläge annehmen / ablehnen ---------- */
+function Freigaben() {
+  const s = useStore();
+  const toast = useToast();
+  const [reject, setReject] = useState(null);
+  const [reason, setReason] = useState('');
+  const list = pendingSuggestions(s);
+  const done = s.suggestions.filter((x) => x.status !== 'pending').slice(-5).reverse();
+  return (
+    <>
+      {list.length === 0 && <Empty icon="💡">Keine offenen Vorschläge.</Empty>}
+      {list.map((x) => {
+        const f = festById(x.festId, s);
+        const k = f && kidById(f.kidId, s);
+        return (
+          <div key={x.id} className="card">
+            <div className="card-top"><Initial name={memberName(x.by, s)} size={28} /><span><b>{memberName(x.by, s)}</b> schlägt vor · für {k?.name}, {f?.anlass}</span></div>
+            <h3>{x.title}</h3>
+            {x.note && <p className="muted">„{x.note}“</p>}
+            <p className="mono small">
+              {x.price != null && fmtEuro(x.price)}{x.url && <> · <a href={x.url} target="_blank" rel="noreferrer">{shopName(x.url)} ↗</a></>}
+              {x.selfGift && ' · möchte es selbst schenken'}
+            </p>
+            <div className="card-actions">
+              <button className="pill accent" onClick={() => { actions.acceptSuggestion(x.id); toast('Angenommen ✓'); }}>✓ Annehmen</button>
+              <button className="pill" onClick={() => { setReject(x); setReason(''); }}>Ablehnen</button>
+            </div>
+          </div>
+        );
+      })}
+      {done.length > 0 && (
+        <>
+          <div className="list-h small"><h2>Zuletzt entschieden</h2></div>
+          {done.map((x) => (
+            <div key={x.id} className="row-item">
+              <span>{x.status === 'accepted' ? '✓' : '✕'} {x.title}</span>
+              <span className="mono small">{memberName(x.by, s)}</span>
+            </div>
+          ))}
+        </>
+      )}
+      <Sheet open={!!reject} onClose={() => setReject(null)} title="Vorschlag ablehnen" sub={reject ? `${memberName(reject.by, s)} bekommt eine kurze Nachricht.` : ''}>
+        <form className="form" onSubmit={(e) => { e.preventDefault(); actions.rejectSuggestion(reject.id, reason.trim()); setReject(null); toast('Abgelehnt'); }}>
+          <Field label="Begründung (optional)"><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="z. B. hat sie schon" /></Field>
+          <button className="btn-primary" type="submit">Ablehnen</button>
+        </form>
+      </Sheet>
+    </>
+  );
+}
+
+/* ---------- Feste verwalten ---------- */
+function Feste() {
+  const s = useStore();
+  const toast = useToast();
+  const [form, setForm] = useState({ open: false, fest: null });
+  return (
+    <>
+      <button className="btn-primary" onClick={() => setForm({ open: true, fest: null })}>＋ Neues Fest</button>
+      <p className="mono small muted" style={{ margin: '12px 0' }}>
+        {s.settings.autoFeste ? 'Geburtstage, Ostern und Weihnachten werden automatisch angelegt.' : 'Automatische Feste sind aus.'}
+      </p>
+      {activeFeste(s).map((f) => {
+        const k = kidById(f.kidId, s);
+        const t = festTitle(f, s);
+        return (
+          <div key={f.id} className="row-item">
+            <div className="row-main" onClick={() => navigate(`/fest/${f.id}`)}>
+              <KidAvatar kid={k} size={30} />
+              <div><b>{festEmoji(f)} {f.anlass === 'Geburtstag' ? `${t.main} ${t.sub}` : `${t.main} · ${k?.name}`}</b>
+                <span className="mono small">{fmtDate(f.datum, { day: 'numeric', month: 'short', year: 'numeric' })} · in {daysUntil(f.datum)} T · {wishesOf(f.id, s).length} Wünsche</span></div>
+            </div>
+            <div className="row-btns">
+              <button className="icon-btn" onClick={() => setForm({ open: true, fest: f })} aria-label="Bearbeiten">✎</button>
+              <button className="icon-btn" onClick={() => { actions.archiveFest(f.id); toast('Archiviert'); }} aria-label="Archivieren">⤓</button>
+              <button className="icon-btn danger" onClick={() => { if (confirm('Fest samt Wünschen löschen?')) { actions.deleteFest(f.id); toast('Gelöscht'); } }} aria-label="Löschen">✕</button>
+            </div>
+          </div>
+        );
+      })}
+      <FestForm open={form.open} fest={form.fest} onClose={() => setForm({ open: false, fest: null })} />
+    </>
+  );
+}
+
+/* ---------- Kinder ---------- */
+function Kinder() {
+  const s = useStore();
+  const toast = useToast();
+  const [edit, setEdit] = useState(null);
+  return (
+    <>
+      <button className="btn-primary" onClick={() => setEdit({ name: '', birthday: '', photo: '' })}>＋ Kind hinzufügen</button>
+      <div style={{ height: 12 }} />
+      {s.kids.map((k) => (
+        <div key={k.id} className="row-item">
+          <div className="row-main"><KidAvatar kid={k} size={44} />
+            <div><b>{k.name}</b><span className="mono small">{k.birthday ? `${fmtDate(k.birthday, { day: 'numeric', month: 'long', year: 'numeric' })} · ${ageOn(k.birthday, new Date().toISOString().slice(0, 10))} J.` : 'Geburtstag fehlt'}</span></div>
+          </div>
+          <div className="row-btns"><button className="icon-btn" onClick={() => setEdit(k)}>✎</button></div>
+        </div>
+      ))}
+      <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? `${edit.name} bearbeiten` : 'Neues Kind'}>
+        {edit && (
+          <form className="form" onSubmit={(e) => { e.preventDefault(); actions.saveKid(edit); runAutomations(); setEdit(null); toast('Gespeichert ✓'); }}>
+            <div className="photo-pick">
+              <KidAvatar kid={{ ...edit, name: edit.name || '?' }} size={84} />
+              <label className="pill">Foto wählen<input type="file" accept="image/*" hidden onChange={async (e) => { const file = e.target.files[0]; if (file) setEdit({ ...edit, photo: await resizeImage(file) }); }} /></label>
+            </div>
+            <Field label="Name"><input required value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
+            <Field label="Geburtstag" hint="Damit wird der Geburtstag jedes Jahr automatisch als Fest angelegt."><input type="date" value={edit.birthday || ''} onChange={(e) => setEdit({ ...edit, birthday: e.target.value })} /></Field>
+            <button className="btn-primary" type="submit">Speichern</button>
+            {edit.id && <button type="button" className="ghost-btn danger" onClick={() => { if (confirm(`${edit.name} mit allen Festen und Wünschen löschen?`)) { actions.deleteKid(edit.id); setEdit(null); } }}>Kind löschen</button>}
+          </form>
+        )}
+      </Sheet>
+    </>
+  );
+}
+
+/* ---------- Familie & Admins ---------- */
+function Familie() {
+  const s = useStore();
+  const toast = useToast();
+  const link = `${location.origin}${location.pathname}#/einladung/${s.settings.inviteCode}`;
+  function invite() {
+    const text = 'Komm in unsere Wunschwerk-Familie 🎁';
+    if (navigator.share) navigator.share({ title: 'Wunschwerk', text, url: link }).catch(() => {});
+    else navigator.clipboard?.writeText(link).then(() => toast('Einladungslink kopiert 🔗'));
+  }
+  return (
+    <>
+      <div className="card invite">
+        <h3>Familie einladen</h3>
+        <p className="muted">Schick den Link per WhatsApp. Wer ihn öffnet, gibt seinen Namen ein und ist dabei.</p>
+        <button className="btn-primary" onClick={invite}>Einladungslink teilen</button>
+      </div>
+      {s.members.map((m) => (
+        <div key={m.id} className="row-item">
+          <div className="row-main"><Initial name={m.name} size={34} /><div><b>{m.name}{m.id === s.meId ? ' (du)' : ''}</b><span className="mono small">{m.role === 'admin' ? 'Admin' : 'Familie'}</span></div></div>
+          {m.id !== s.meId && (
+            <div className="row-btns">
+              <button className="pill small" onClick={() => actions.setRole(m.id, m.role === 'admin' ? 'member' : 'admin')}>{m.role === 'admin' ? 'Admin entfernen' : 'Zum Admin'}</button>
+              <button className="icon-btn danger" onClick={() => { if (confirm(`${m.name} entfernen?`)) actions.removeMember(m.id); }}>✕</button>
+            </div>
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+
+/* ---------- Archiv: vergangene Feste, offene Wünsche übernehmen ---------- */
+function Archiv() {
+  const s = useStore();
+  const toast = useToast();
+  const [carry, setCarry] = useState(null);
+  const list = archivedFeste(s);
+  return (
+    <>
+      {list.length === 0 && <Empty icon="🗂️">Noch nichts archiviert. Vergangene Feste landen automatisch hier.</Empty>}
+      {list.map((f) => {
+        const k = kidById(f.kidId, s);
+        const open = openCount(f.id, s);
+        return (
+          <div key={f.id} className="row-item">
+            <div className="row-main"><KidAvatar kid={k} size={30} /><div><b>{festEmoji(f)} {f.anlass} · {k?.name}</b><span className="mono small">{fmtDate(f.datum, { day: 'numeric', month: 'short', year: 'numeric' })} · {wishesOf(f.id, s).length - open} verschenkt · {open} offen</span></div></div>
+            <div className="row-btns">
+              {open > 0 && <button className="pill small" onClick={() => setCarry(f)}>Offene übernehmen</button>}
+              <button className="icon-btn" onClick={() => actions.archiveFest(f.id, false)} title="Wiederherstellen">↺</button>
+            </div>
+          </div>
+        );
+      })}
+      <Sheet open={!!carry} onClose={() => setCarry(null)} title="Offene Wünsche übernehmen" sub="In welches Fest sollen die nicht verschenkten Wünsche?">
+        <div className="pick-list">
+          {carry && activeFeste(s).filter((f) => f.kidId === carry.kidId).map((f) => (
+            <button key={f.id} className="row-item" onClick={() => { const n = actions.carryOver(carry.id, f.id); setCarry(null); toast(`${n} Wünsche übernommen ✓`); }}>
+              <b>{festEmoji(f)} {f.anlass}</b><span className="mono small">{fmtDate(f.datum)}</span>
+            </button>
+          ))}
+          {carry && activeFeste(s).filter((f) => f.kidId === carry.kidId).length === 0 && <p className="muted">Kein kommendes Fest für dieses Kind.</p>}
+        </div>
+      </Sheet>
+    </>
+  );
+}
+
+/* ---------- Einstellungen ---------- */
+function Einstellungen() {
+  const s = useStore();
+  const toast = useToast();
+  const st = s.settings;
+  return (
+    <div className="form">
+      <Toggle checked={st.autoFeste} onChange={(v) => { actions.setSettings({ autoFeste: v }); runAutomations(); }} label="Geburtstage, Ostern & Weihnachten automatisch anlegen" />
+      <Field label="Erinnerungen vor dem Fest (Tage)" hint="Kommt mit den Push-Nachrichten">
+        <input value={st.reminderDays.join(', ')} onChange={(e) => actions.setSettings({ reminderDays: e.target.value.split(',').map((x) => parseInt(x, 10)).filter((x) => x > 0) })} />
+      </Field>
+      <Field label="Familienfoto für den Startbildschirm">
+        <div className="photo-pick">
+          {st.familyPhoto && <img src={st.familyPhoto} alt="" className="fam-thumb" onError={(e) => (e.currentTarget.style.display = 'none')} />}
+          <label className="pill">Foto wählen<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) { actions.setSettings({ familyPhoto: await resizeImage(f, 900) }); toast('Neues Startfoto ✓'); } }} /></label>
+          {st.familyPhoto !== 'private/familie.jpg' && <button className="link-btn small" onClick={() => actions.setSettings({ familyPhoto: 'private/familie.jpg' })}>Original</button>}
+        </div>
+      </Field>
+      <Toggle checked={st.winkPhoto} onChange={(v) => actions.setSettings({ winkPhoto: v })} label="Caro zwinkert beim Start 😉" />
+      <hr className="sep" />
+      <button className="ghost-btn danger" onClick={() => { if (confirm('Alle Daten auf die Beispieldaten zurücksetzen?')) { actions.resetDemo(); navigate('/'); } }}>Beispieldaten zurücksetzen</button>
+    </div>
+  );
+}
