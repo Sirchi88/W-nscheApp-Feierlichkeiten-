@@ -163,6 +163,7 @@ function Kinder() {
 function Familie() {
   const s = useStore();
   const toast = useToast();
+  const [pin, setPin] = useState('');
   const link = `${location.origin}${location.pathname}#/einladung/${s.settings.inviteCode}`;
   function invite() {
     const text = 'Komm in unsere Wunschwerk-Familie 🎁';
@@ -176,6 +177,14 @@ function Familie() {
         <p className="muted">Schick den Link per WhatsApp. Wer ihn öffnet, gibt seinen Namen ein und ist dabei.</p>
         <button className="btn-primary" onClick={invite}>Einladungslink teilen</button>
         <button className="link-btn small" onClick={() => { if (confirm('Neuen Link erzeugen? Der alte funktioniert dann nicht mehr.')) actions.newInviteCode(); }}>Neuen Link erzeugen</button>
+      </div>
+      <div className="card">
+        <h3>Dein Admin-PIN {s.myPinSet ? '🔒' : ''}</h3>
+        <p className="muted">{s.myPinSet ? 'Ist gesetzt. Nur mit PIN kann sich jemand als du anmelden.' : 'Noch keiner gesetzt – jeder mit dem Einladungslink könnte sich als du anmelden.'}</p>
+        <form className="row2" style={{ marginTop: 10 }} onSubmit={async (e) => { e.preventDefault(); await actions.setPin(pin); setPin(''); toast('PIN gespeichert 🔒'); }}>
+          <label className="field"><input inputMode="numeric" maxLength={8} placeholder="Neuer PIN (4 Ziffern)" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} /></label>
+          <button className="pill accent" type="submit" disabled={pin.length < 4}>Speichern</button>
+        </form>
       </div>
       {s.members.map((m) => (
         <div key={m.id} className="row-item">

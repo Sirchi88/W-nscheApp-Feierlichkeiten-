@@ -1,84 +1,96 @@
-import { useState } from 'react';
-import { actions, useStore } from '../store.js';
+import { useEffect, useState } from 'react';
+import { actions } from '../store.js';
+import { Initial } from '../ui.jsx';
 
 /*
- * Anmeldung per E-Mail: Man bekommt einen Link UND einen 6-stelligen Code.
- * Der Code ist wichtig für die App auf dem Home-Bildschirm (iPhone), weil Links dort im Browser aufgehen.
+ * Anmeldung ohne E-Mail und Passwort:
+ * Einladungslink öffnen → auf den eigenen Namen tippen (Admins mit PIN) oder als neue Person beitreten.
+ * Das Gerät merkt sich die Person dauerhaft.
  */
 export function Login() {
-  const [email, setEmail] = useState(localStorage.getItem('wunschwerk:email') || '');
-  const [sent, setSent] = useState(false);
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(localStorage.getItem('wunschwerk:invite') || '');
+  const [roster, setRoster] = useState(null); // null = lädt, [] = leer, 'invalid' = Code fehlt/falsch
+  const [step, setStep] = useState('pick'); // pick | pin | new
+  const [who, setWho] = useState(null);
+  const [name, setName] = useState('');
+  const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
-  const invite = localStorage.getItem('wunschwerk:invite');
 
-  async function send(e) {
-    e.preventDefault();
-    setBusy(true);
-    try { localStorage.setItem('wunschwerk:email', email.trim()); await actions.sendLogin(email); setSent(true); } catch { /* Toast zeigt Fehler */ }
-    setBusy(false);
+  async function load(c) {
+    setRoster(null);
+    try { setRoster(await actions.roster(c)); } catch { setRoster('invalid'); }
   }
-  async function verify(e) {
+  useEffect(() => { load(code); }, []); // eslint-disable-line
+
+  const first = Array.isArray(roster) && roster.length === 0;
+  async function run(fn) { setBusy(true); try { await fn(); } catch { /* Toast zeigt den Fehler */ } setBusy(false); }
+
+  function useCode(e) {
     e.preventDefault();
-    setBusy(true);
-    try { await actions.verifyCode(email, code); } catch { /* Toast */ }
-    setBusy(false);
+    const c = code.trim().split('/').pop();
+    localStorage.setItem('wunschwerk:invite', c);
+    setCode(c);
+    load(c);
   }
 
   return (
     <div className="login">
       <div className="login-brand">Wunsch<i>werk</i></div>
-      {!sent ? (
-        <form onSubmit={send}>
-          <h1>{invite ? 'Willkommen in der Familie!' : 'Schön, dass du da bist.'}</h1>
-          <p className="muted">Gib deine E-Mail-Adresse ein. Du bekommst einen Anmelde-Link und einen Code – ganz ohne Passwort.</p>
-          <input className="big-input" type="email" required autoComplete="email" inputMode="email" placeholder="name@beispiel.de" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <button className="btn-primary" type="submit" disabled={busy || !email.includes('@')}>{busy ? 'Sende …' : 'Anmelde-Mail schicken'}</button>
-        </form>
-      ) : (
-        <form onSubmit={verify}>
-          <h1>Schau in dein Postfach 💌</h1>
-          <p className="muted">Wir haben dir an <b>{email}</b> eine Mail geschickt. Tippe auf den Link – oder gib hier den Code aus der Mail ein:</p>
-          <input className="big-input code" inputMode="numeric" autoComplete="one-time-code" maxLength={10} placeholder="123456" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
-          <button className="btn-primary" type="submit" disabled={busy || code.length < 6}>{busy ? 'Prüfe …' : 'Anmelden'}</button>
-          <button type="button" className="link-btn" onClick={() => { setSent(false); setCode(''); }}>← Andere E-Mail / neu senden</button>
+
+      {roster === null && <p className="muted" style={{ marginTop: 40 }}>Einen Moment …</p>}
+
+      {roster === 'invalid' && (
+        <form onSubmit={useCode}>
+          <h1>Hallo! 👋</h1>
+          <p className="muted">Um mitzumachen, brauchst du den Einladungslink von Caro. Öffne ihn einfach – oder füge ihn hier ein:</p>
+          <input className="big-input" placeholder="Einladungslink oder Code" value={code} onChange={(e) => setCode(e.target.value)} />
+          <button className="btn-primary" type="submit" disabled={!code.trim()}>Weiter</button>
         </form>
       )}
-      <p className="login-note mono">Tipp: Keine Mail? Schau im Spam-Ordner nach.</p>
-    </div>
-  );
-}
 
-/* Nach der Anmeldung: Namen wählen und der Familie beitreten */
-export function Join() {
-  const s = useStore();
-  const invite = localStorage.getItem('wunschwerk:invite');
-  const [name, setName] = useState('');
-  const [code, setCode] = useState(invite || '');
-  const [busy, setBusy] = useState(false);
-  const first = !s.familyHasMembers;
-  async function submit(e) {
-    e.preventDefault();
-    setBusy(true);
-    try { await actions.join(name, first ? null : code); } catch { /* Toast */ }
-    setBusy(false);
-  }
-  return (
-    <div className="login">
-      <div className="login-brand">Wunsch<i>werk</i></div>
-      <form onSubmit={submit}>
-        <h1>{first ? 'Los geht’s! 🎉' : 'Fast geschafft'}</h1>
-        <p className="muted">{first ? 'Du bist die erste Person in Wunschwerk und wirst automatisch Admin. Wie sollen dich die anderen sehen?' : 'Wie sollen dich die anderen in der App sehen?'}</p>
-        <input className="big-input" required autoFocus placeholder={first ? 'z. B. Caro' : 'z. B. Oma Gabi'} value={name} onChange={(e) => setName(e.target.value)} />
-        {!first && !invite && (
-          <>
-            <p className="muted small">Du brauchst den Einladungslink von Caro. Öffne ihn einfach – oder füge den Code hier ein:</p>
-            <input className="big-input" placeholder="Einladungscode" value={code} onChange={(e) => setCode(e.target.value.trim().split('/').pop())} />
-          </>
-        )}
-        <button className="btn-primary" type="submit" disabled={busy || !name.trim() || (!first && !code)}>{busy ? 'Moment …' : 'Beitreten'}</button>
-        <button type="button" className="link-btn" onClick={() => actions.logout()}>Abmelden</button>
-      </form>
+      {Array.isArray(roster) && (first || step === 'new') && (
+        <form onSubmit={(e) => { e.preventDefault(); run(() => actions.join(name, code, first ? pin : null)); }}>
+          <h1>{first ? 'Los geht’s! 🎉' : 'Schön, dass du da bist!'}</h1>
+          <p className="muted">{first ? 'Du bist die erste Person in Wunschwerk und wirst Admin.' : 'Wie sollen dich die anderen in der App sehen?'}</p>
+          <input className="big-input" required autoFocus placeholder={first ? 'z. B. Caro' : 'z. B. Oma Gabi'} value={name} onChange={(e) => setName(e.target.value)} />
+          {first && (
+            <>
+              <p className="muted small">Admin-PIN (4 Ziffern) – damit sich nur du als Admin anmelden kannst:</p>
+              <input className="big-input code" inputMode="numeric" maxLength={8} placeholder="••••" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
+            </>
+          )}
+          <button className="btn-primary" type="submit" disabled={busy || !name.trim() || (first && pin.length < 4)}>{busy ? 'Moment …' : first ? 'Starten' : 'Beitreten'}</button>
+          {!first && <button type="button" className="link-btn" onClick={() => setStep('pick')}>← Ich bin schon dabei</button>}
+        </form>
+      )}
+
+      {Array.isArray(roster) && !first && step === 'pick' && (
+        <>
+          <h1>Wer bist du?</h1>
+          <p className="muted">Tippe auf deinen Namen. Dein Handy merkt sich das.</p>
+          <div className="login-list">
+            {roster.map((m) => (
+              <button key={m.id} className="login-item" disabled={busy}
+                onClick={() => { if (m.has_pin) { setWho(m); setPin(''); setStep('pin'); } else run(() => actions.claim(code, m.id)); }}>
+                <Initial name={m.name} size={36} />
+                <span>{m.name}</span>
+                {m.role === 'admin' && <em className="mono">Admin{m.has_pin ? ' · PIN' : ''}</em>}
+              </button>
+            ))}
+          </div>
+          <button className="btn-primary" onClick={() => { setName(''); setStep('new'); }}>Ich bin neu hier</button>
+        </>
+      )}
+
+      {Array.isArray(roster) && step === 'pin' && who && (
+        <form onSubmit={(e) => { e.preventDefault(); run(() => actions.claim(code, who.id, pin)); }}>
+          <h1>Hallo {who.name}!</h1>
+          <p className="muted">Bitte gib deinen Admin-PIN ein.</p>
+          <input className="big-input code" autoFocus inputMode="numeric" maxLength={8} placeholder="••••" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
+          <button className="btn-primary" type="submit" disabled={busy || pin.length < 4}>{busy ? 'Prüfe …' : 'Anmelden'}</button>
+          <button type="button" className="link-btn" onClick={() => setStep('pick')}>← Zurück</button>
+        </form>
+      )}
     </div>
   );
 }

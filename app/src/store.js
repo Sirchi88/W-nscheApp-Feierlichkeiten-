@@ -8,7 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
 });
 
 /* ---------- Datumshelfer ---------- */
@@ -39,7 +39,7 @@ export const ANLAESSE = { Geburtstag: '🎂', Weihnachten: '🎄', Ostern: '🐣
 const SPLASH_KEY = 'wunschwerk:splash';
 const empty = {
   status: 'loading', // loading | signedOut | needsJoin | ready
-  session: null, meId: null, familyHasMembers: true,
+  session: null, meId: null, myPinSet: false,
   members: [], kids: [], feste: [], wishes: [], suggestions: [], notes: {}, notifications: [],
   settings: { autoFeste: true, reminderDays: [14, 3], inviteCode: '', winkEnabled: true, dismissedAuto: [] },
 };
@@ -101,14 +101,11 @@ export async function reload() {
   loading = (async () => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { patch({ ...empty, status: 'signedOut', splash: state.splash }); return; }
-    const uid = session.user.id;
-    const { data: me } = await supabase.from('members').select('id').eq('id', uid).maybeSingle();
-    if (!me) {
-      const { data: has } = await supabase.rpc('family_has_members');
-      patch({ status: 'needsJoin', session, meId: uid, familyHasMembers: !!has });
-      return;
-    }
-    const [members, kids, feste, wishes, suggestions, notes, notifs, reads, settings] = await Promise.all([
+    const { data: dev } = await supabase.from('member_devices').select('member_id').eq('auth_uid', session.user.id).maybeSingle();
+    if (!dev) { patch({ status: 'needsJoin', session, meId: null }); return; }
+    const uid = dev.member_id;
+    const [pinSet, members, kids, feste, wishes, suggestions, notes, notifs, reads, settings] = await Promise.all([
+      supabase.rpc('my_pin_set'),
       supabase.from('members').select('*').order('created_at'),
       supabase.from('kids').select('*').order('created_at'),
       supabase.from('feste').select('*').order('datum'),
@@ -134,7 +131,7 @@ export async function reload() {
       winkPath: st.wink_path, winkUrl: urls[st.wink_path] || null, winkEnabled: st.wink_enabled, dismissedAuto: st.dismissed_auto || [],
     };
     patch({
-      status: 'ready', session, meId: uid,
+      status: 'ready', session, meId: uid, myPinSet: !!pinSet.data,
       members: members.data,
       kids: kids.data.map((k) => mapKid(k, urls)),
       feste: feste.data.map(mapFest),
@@ -157,7 +154,7 @@ let channel = null;
 let debounce = null;
 export async function start() {
   supabase.auth.onAuthStateChange((event) => {
-    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') setTimeout(() => boot(), 0);
+    if (event === 'SIGNED_OUT') setTimeout(() => boot(), 0);
   });
   await boot();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.status === 'ready') reload(); });
@@ -200,6 +197,13 @@ export const myNotifications = (s = state) => s.notifications.filter((n) => n.fr
 export const unreadCount = (s = state) => myNotifications(s).filter((n) => !n.readBy.includes(s.meId)).length;
 
 /* ---------- Hilfen ---------- */
+async function ensureSession() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session) return session;
+  const { data, error } = await supabase.auth.signInAnonymously();
+  if (error) fail(/anonymous/i.test(error.message) ? new Error('Anonyme Anmeldung ist in Supabase noch ausgeschaltet') : error);
+  return data.session;
+}
 const kidName = (festId) => kidById(festById(festId)?.kidId)?.name || '';
 const notify = (to, text, extra = {}) => supabase.from('notifications').insert({ to_target: to, text, fest_id: extra.festId || null, link: extra.link || null });
 function dataUrlToBlob(dataUrl) {
@@ -224,22 +228,30 @@ async function after(p) { const r = await p; await reload(); return r; }
 
 /* ---------- Aktionen ---------- */
 export const actions = {
-  /* Anmeldung per E-Mail (Link oder 6-stelliger Code) */
-  async sendLogin(email) {
-    ok(await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } }));
+  /* Anmeldung ohne E-Mail: anonyme Sitzung pro Gerät + Verknüpfung mit einer Person */
+  async roster(code) {
+    await ensureSession();
+    return ok(await supabase.rpc('family_roster', { p_code: code || null }));
   },
-  async verifyCode(email, token) {
-    ok(await supabase.auth.verifyOtp({ email: email.trim(), token: token.trim(), type: 'email' }));
+  async join(name, code, pin) {
+    await ensureSession();
+    ok(await supabase.rpc('join_family', { p_code: code || null, p_name: name.trim() }));
+    if (pin) ok(await supabase.rpc('set_my_pin', { p_pin: pin }));
+    await boot();
+  },
+  async claim(code, memberId, pin) {
+    await ensureSession();
+    ok(await supabase.rpc('claim_member', { p_code: code || null, p_member: memberId, p_pin: pin || null }));
     await boot();
   },
   async logout() {
-    await supabase.auth.signOut();
-    patch({ ...empty, status: 'signedOut', splash: state.splash });
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) await supabase.from('member_devices').delete().eq('auth_uid', session.user.id);
+    patch({ ...empty, status: 'needsJoin', session, splash: state.splash });
   },
-  async join(name, code) {
-    ok(await supabase.rpc('join_family', { p_code: code || null, p_name: name.trim() }));
-    localStorage.removeItem('wunschwerk:invite');
-    await boot();
+  async setPin(pin) {
+    ok(await supabase.rpc('set_my_pin', { p_pin: pin || '' }));
+    await reload();
   },
 
   /* Reservieren */

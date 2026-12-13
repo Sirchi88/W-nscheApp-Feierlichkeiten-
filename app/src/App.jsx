@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useStore, me, isAdmin, pendingSuggestions, unreadCount, myWishes, actions, todayIso, fmtDate } from './store.js';
 import { useHashRoute, navigate } from './ui.jsx';
 import Splash from './components/Splash.jsx';
-import { Login, Join } from './views/Login.jsx';
+import { Login } from './views/Login.jsx';
 import Home from './views/Home.jsx';
 import Shared from './views/Shared.jsx';
 import Zettel from './views/Zettel.jsx';
@@ -35,8 +35,7 @@ export default function App() {
 
   let content = null;
   if (shared) content = <Shared festId={arg} />;
-  else if (s.status === 'signedOut') content = <Login />;
-  else if (s.status === 'needsJoin') content = <Join />;
+  else if (s.status === 'signedOut' || s.status === 'needsJoin') content = <Login />;
   else if (s.status === 'ready') {
     if (page === 'zettel') content = <Zettel />;
     else if (page === 'verwaltung') content = <Verwaltung tab={arg} />;
@@ -66,7 +65,7 @@ export default function App() {
                   <button className="head-btn" onClick={() => navigate('/verwaltung/freigaben')} aria-label="Verwaltung">⚙︎{pending > 0 && <span className="dot">{pending}</span>}</button>
                 )}
                 <button className="head-btn" onClick={() => navigate('/mitteilungen')} aria-label="Mitteilungen">🔔{unread > 0 && <span className="dot">{unread}</span>}</button>
-                <button className="head-me" onClick={() => { if (confirm(`Als ${user.name} abmelden?`)) { actions.logout(); navigate('/'); } }}>
+                <button className="head-me" onClick={() => { if (confirm(`Auf diesem Handy als ${user.name} abmelden?`)) { actions.logout(); navigate('/'); } }}>
                   <span className="mono">Hallo {user.name.split(' ').slice(-1)[0]}</span>
                   <span className="mono">{fmtDate(todayIso(), { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
                 </button>
