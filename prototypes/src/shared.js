@@ -68,7 +68,7 @@ function toast(msg) {
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400);
 }
 
-/* Splash: ca. 2 Sekunden, Caro zwinkert, Tippen überspringt */
+/* Splash: ca. 1,5 Sekunden, Caro zwinkert, Tippen überspringt */
 function runSplash(onDone) {
   const s = document.getElementById('splash');
   if (!s) return onDone();
@@ -80,7 +80,7 @@ function runSplash(onDone) {
     setTimeout(() => s.remove(), 700);
   };
   s.addEventListener('click', finish);
-  setTimeout(finish, 2600);
+  setTimeout(finish, 1500);
 }
 
 /* Bottom-Sheet "Vorschlag machen" (Demo) */

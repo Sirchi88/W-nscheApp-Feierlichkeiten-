@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2A1A11">
+<title>Vorschlag 3B · Abendlicht · Bricolage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#2A1A11;--surface:#3A2518;--paper:#EFE2CF;--ink:#EFE2CF;--paper-ink:#4A2C1D;--accent:#E0A526;--on-accent:#2A1A11;--line:rgba(239,226,207,.14);
+--display:'Instrument Serif',Georgia,serif;--display-w:400;--ui:'DM Sans',system-ui,sans-serif;--mono:'DM Mono',ui-monospace,monospace;
+--sp-bg:#2A1A11;--sp-ink:#EFE2CF;--sp-frame:#3A2518;--sp-display:'Instrument Serif',Georgia,serif;--sp-size:52px;--sp-ui:'DM Mono',monospace;--toast-bg:#E0A526;--toast-ink:#2A1A11}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ui)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 60% at 50% -10%,rgba(224,165,38,.22),transparent 60%);z-index:0}
+.sp-title i{color:var(--accent)}
+#app{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 20px 130px;opacity:0;filter:blur(6px);transition:.9s ease}
+#app.ready{opacity:1;filter:none}
+.mono{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+.head{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.head img{width:42px;height:42px;border-radius:50%;object-fit:cover;object-position:50% 30%;border:2px solid var(--accent)}
+.head .brand{font-family:var(--display);font-size:26px;line-height:1}
+.head .brand i{color:var(--accent)}
+.head .mono{margin-left:auto;text-align:right;line-height:1.5}
+.hero{padding:30px 0 10px;text-align:center}
+.hero h1{margin:8px 0 4px;font-family:var(--display);font-weight:400;font-size:clamp(60px,19vw,104px);line-height:.9;letter-spacing:-.02em}
+.hero h1 i{color:var(--accent)}
+.big{font-family:var(--display);font-size:120px;line-height:.8;color:var(--accent);display:block;margin-top:6px}
+.seg{display:inline-flex;margin:22px auto 0;padding:4px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.15)}
+.seg button{border:0;background:transparent;color:var(--ink);font:500 14px var(--ui);padding:9px 20px;border-radius:999px;cursor:pointer;opacity:.7}
+.seg button.on{background:var(--paper);color:var(--paper-ink);opacity:1}
+.list-h{display:flex;justify-content:space-between;align-items:baseline;margin:34px 0 14px}
+.list-h h2{margin:0;font-family:var(--display);font-weight:400;font-size:34px}
+.ticket{position:relative;display:grid;grid-template-columns:78px 1fr;background:var(--paper);color:var(--paper-ink);border-radius:18px;margin-bottom:12px;overflow:hidden;transition:.3s;--hole:var(--bg)}
+.ticket::before,.ticket::after{content:"";position:absolute;left:69px;width:18px;height:18px;border-radius:50%;background:var(--hole)}
+.ticket::before{top:-9px}.ticket::after{bottom:-9px}
+.stub{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-right:2px dashed rgba(74,44,29,.25);padding:12px 4px;font-size:34px}
+.stub .mono{font-size:9px;opacity:.6;letter-spacing:.1em}
+.tk{padding:14px 14px 14px 16px;position:relative}
+.tk h3{margin:0;font-family:var(--display);font-weight:400;font-size:24px;line-height:1.05}
+.tk p{margin:4px 0 10px;font-size:12.5px;opacity:.7}
+.tk .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tk .pr{font-family:var(--mono);font-size:15px;font-weight:500}
+.tk .pr small{font-size:10px;opacity:.55;margin-left:6px;letter-spacing:.06em}
+.take{border:1.5px solid var(--paper-ink);background:transparent;color:var(--paper-ink);border-radius:999px;padding:9px 14px;font:700 12.5px var(--ui);cursor:pointer;white-space:nowrap;transition:.2s}
+.take:hover,.take:active{background:var(--paper-ink);color:var(--paper)}
+.take.mine{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.take.done{background:var(--paper-ink);color:var(--paper)}
+.prio{display:inline-block;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;background:var(--accent);color:var(--on-accent);padding:3px 7px;border-radius:5px;margin-bottom:6px}
+.stamp{position:absolute;right:10px;top:10px;transform:rotate(-12deg);border:2px solid #9b3b2a;color:#9b3b2a;font-family:var(--mono);font-size:10px;letter-spacing:.12em;padding:4px 8px;border-radius:6px;text-align:center;line-height:1.3;opacity:.85}
+.stamp.new{animation:stamp .45s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes stamp{from{transform:rotate(-30deg) scale(2.2);opacity:0}to{transform:rotate(-12deg) scale(1);opacity:.85}}
+.ticket.taken{opacity:.55}
+.timeline{position:relative;margin:36px 0 0;padding-left:22px}
+.timeline::before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:1px;background:var(--line)}
+.tl{position:relative;padding:10px 0 18px;cursor:pointer}
+.tl::before{content:"";position:absolute;left:-22px;top:16px;width:11px;height:11px;border-radius:50%;border:1.5px solid var(--accent);background:var(--bg)}
+.tl.on::before{background:var(--accent)}
+.tl b{display:block;font-family:var(--display);font-weight:400;font-size:26px;line-height:1.1}
+.tl b i{color:var(--accent)}
+nav{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:2px;padding:6px;border-radius:999px;background:rgba(58,37,24,.82);backdrop-filter:blur(14px);border:1px solid var(--line);z-index:50;box-shadow:0 20px 40px -14px rgba(0,0,0,.6)}
+nav button{border:0;background:transparent;color:var(--ink);font:500 13px var(--ui);padding:12px 18px;border-radius:999px;cursor:pointer;opacity:.7;position:relative;display:flex;gap:7px;align-items:center}
+nav button.on{opacity:1;background:var(--paper);color:var(--paper-ink)}
+nav .plus{opacity:1;background:var(--accent);color:var(--on-accent);font-weight:700}
+.badge{font-family:var(--mono);font-size:10px;background:var(--accent);color:var(--on-accent);border-radius:9px;padding:2px 6px}
+.badge.bump{animation:bump .5s}@keyframes bump{40%{transform:scale(1.5)}}
+.receipt{background:var(--paper);color:var(--paper-ink);margin-top:22px;padding:24px 20px 30px;font-family:var(--mono);font-size:13px;position:relative;}
+.receipt::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:10px;background:linear-gradient(135deg,var(--paper) 50%,transparent 50%) 0 0/14px 10px repeat-x,linear-gradient(-135deg,var(--paper) 50%,transparent 50%) 0 0/14px 10px repeat-x}
+.receipt h2{font-family:var(--display);font-size:38px;font-weight:400;text-align:center;margin:0}
+.receipt .c{text-align:center;opacity:.6;font-size:10.5px;letter-spacing:.14em;margin:6px 0 16px}
+.receipt hr{border:0;border-top:1.5px dashed rgba(74,44,29,.35);margin:14px 0}
+.rl{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:start;padding:7px 0}
+.rl input[type=checkbox]{appearance:none;width:18px;height:18px;border:1.5px solid var(--paper-ink);border-radius:4px;margin:1px 0 0;cursor:pointer;display:grid;place-items:center}
+.rl input:checked{background:var(--paper-ink)}.rl input:checked::after{content:"✓";color:var(--paper);font-size:12px}
+.rl .t{line-height:1.35}.rl .t small{display:block;opacity:.55;font-size:10.5px}
+.rl.bought .t{text-decoration:line-through;opacity:.6}
+.rl .x{grid-column:2/4;display:flex;gap:10px}
+.rl .x input{flex:1;border:0;border-bottom:1px dotted rgba(74,44,29,.4);background:transparent;font:12px var(--mono);color:var(--paper-ink);padding:3px 0;outline:none}
+.rl .x button{border:0;background:none;font:10.5px var(--mono);color:#9b3b2a;cursor:pointer;letter-spacing:.06em}
+.sum{display:flex;justify-content:space-between;font-size:16px;font-weight:500}
+.grp{font-size:10.5px;letter-spacing:.14em;opacity:.6;margin-top:14px}
+.empty{text-align:center;padding:24px 0;opacity:.7}
+{{SPLASH_CSS}}
+{{SHEET_CSS}}
+:root{--surface:#3A2518}
+.sheet-card{background:var(--paper);color:var(--paper-ink)}
+.sheet-card input,.sheet-card select{background:#fff8ee;color:var(--paper-ink);border-color:rgba(74,44,29,.2)}
+.sheet-card h3{font-weight:400;font-size:32px}
+:root{--display:'Bricolage Grotesque',system-ui,sans-serif;--ui:'DM Sans',system-ui,sans-serif;--dw:700;--dt:-.035em;--sp-display:'Bricolage Grotesque',system-ui;--sp-size:42px}
+
+/* Moderne Sans-Variante */
+h1,h2,h3,.tl b,.head .brand,.big,.sp-title,.sheet-card h3{font-weight:var(--dw)!important;letter-spacing:var(--dt)}
+h1 i,h2 i,.tl b i,.head .brand i,.sp-title i{font-style:normal}
+.hero h1{font-size:clamp(40px,12.6vw,66px);line-height:1;margin:10px 0 8px}
+.big{font-size:104px;letter-spacing:-.06em}
+.tk h3{font-size:18.5px;line-height:1.2}
+.list-h h2{font-size:25px}.tl b{font-size:20px;margin:3px 0}.receipt h2{font-size:28px}.head .brand{font-size:20px}.sheet-card h3{font-size:24px!important}
+.ticket{border-radius:22px}.take{border-radius:14px}.hero h1{text-transform:uppercase;font-weight:800!important;font-size:clamp(36px,11.2vw,60px);letter-spacing:-.025em}.ticket:has(.prio) .stub{background:#E0A526;border-right-color:rgba(74,44,29,.35)}.ticket:has(.prio) .prio{background:var(--paper-ink);color:var(--paper)}.big{font-weight:800!important}
+</style>
+</head>
+<body>
+{{SPLASH}}
+<div id="app"></div>
+<nav>
+  <button data-v="feste" class="on" onclick="go('feste')">Feste</button>
+  <button class="plus" onclick="openSheet(current)">＋ Idee</button>
+  <button data-v="mine" onclick="go('mine')">Mein Zettel <span class="badge" id="badge">0</span></button>
+</nav>
+{{SHEET}}
+<script>{{SHARED_JS}}</script>
+<script>
+let view='feste', current='xmas-nele', lastStamp=null;
+const app=document.getElementById('app');
+const PHOTO=document.querySelector('.sp-zoom img')?.src||'';
+function go(v){view=v;document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();window.scrollTo({top:0,behavior:'smooth'})}
+function pick(id){current=id;render();window.scrollTo({top:0,behavior:'smooth'})}
+function act(id,e){const r=toggleReserve(id);const w=STATE.wuensche.find(x=>x.id===id);
+  if(r==='reserviert'){lastStamp=id;confetti(e.clientX,e.clientY,['#E0A526','#EFE2CF','#c9874a']);toast('Vergeben an dich: '+w.titel);bump()}
+  if(r==='gekauft')toast('Als gekauft markiert ✓');
+  if(r==='freigegeben'){toast('Wieder freigegeben');bump()}
+  render();lastStamp=null}
+function bump(){const b=document.getElementById('badge');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}
+const head=()=>`<div class="head"><img src="${PHOTO}" alt=""><div class="brand">Wunsch<i>zettel</i></div><div class="mono">Hallo Gabi<br>${fmtDate('2026-12-13',{day:'2-digit',month:'2-digit',year:'numeric'})}</div></div>`;
+function ticket(w,i){
+  let a;
+  if(w.status==='offen')a=`<button class="take" onclick="act(${w.id},event)">Nehme ich</button>`;
+  else if(w.von===STATE.me)a=`<button class="take ${w.status==='gekauft'?'done':'mine'}" onclick="act(${w.id},event)">${w.status==='gekauft'?'Gekauft ✓':'Deins · gekauft?'}</button>`;
+  else a=`<span class="mono" style="font-size:10px">${w.von}</span>`;
+  const st=w.status!=='offen'?`<div class="stamp ${lastStamp===w.id?'new':''}">VERGEBEN<br>${w.von.split(' ').slice(-1)[0].toUpperCase()}</div>`:'';
+  return `<div class="ticket ${w.status!=='offen'&&w.von!==STATE.me?'taken':''}"><div class="stub">${w.emoji}<span class="mono">Nº ${String(i+1).padStart(2,'0')}</span></div>
+  <div class="tk">${st}${w.prio?'<span class="prio">♥ HERZENSWUNSCH</span>':''}<h3>${w.titel}</h3><p>${w.info||'—'}</p><div class="row"><span class="pr">${fmtEuro(w.preis)}<small>${w.shop.toUpperCase()} ↗</small></span>${a}</div></div></div>`}
+function render(){
+  document.getElementById('badge').textContent=meine().length;
+  if(view==='mine')return renderMine();
+  const f=festById(current),ws=wuenscheVon(current),t=tageBis(f.datum);
+  const same=STATE.feste.filter(x=>x.anlass===f.anlass&&x.datum===f.datum);
+  app.innerHTML=head()+`<div class="hero"><div class="mono">${f.emoji} ${fmtDate(f.datum,{weekday:'long',day:'numeric',month:'long'})}</div>
+   <h1>${f.anlass==='Geburtstag'?f.kind+' <i>'+f.zusatz+'</i>':f.anlass}</h1>
+   <div class="mono">noch</div><span class="big">${t}</span><div class="mono">Tage</div>
+   ${same.length>1?`<div class="seg">${same.map(x=>`<button class="${x.id===current?'on':''}" onclick="pick('${x.id}')">${x.kind}</button>`).join('')}</div>`:''}</div>
+  <div class="list-h"><h2>Wünsche von ${f.kind}</h2><span class="mono">${offenCount(current)} / ${ws.length} frei</span></div>
+  ${ws.sort((a,b)=>(b.prio?1:0)-(a.prio?1:0)).map(ticket).join('')}
+  <div class="list-h"><h2>Das Jahr</h2><span class="mono">Kommende Feste</span></div>
+  <div class="timeline" style="margin-top:0">${STATE.feste.map(x=>`<div class="tl ${x.id===current?'on':''}" onclick="pick('${x.id}')"><span class="mono">${fmtDate(x.datum,{day:'numeric',month:'long'})} · in ${tageBis(x.datum)} Tagen</span><b>${x.anlass} <i>${x.kind}</i></b><span class="mono">${offenCount(x.id)} Wünsche offen</span></div>`).join('')}</div>`}
+function renderMine(){
+  const m=meine();
+  app.innerHTML=head()+`<div class="receipt"><h2>Mein Einkaufszettel</h2><div class="c">— NUR FÜR DICH SICHTBAR —</div>
+  ${m.length?[...new Set(m.map(w=>w.fest))].map(g=>{const f=festById(g);return `<div class="grp">${f.anlass.toUpperCase()} · ${f.kind.toUpperCase()} · IN ${tageBis(f.datum)} TAGEN</div>`+m.filter(w=>w.fest===g).map(w=>`
+   <div class="rl ${w.status==='gekauft'?'bought':''}"><input type="checkbox" ${w.status==='gekauft'?'checked':''} onchange="setSt(${w.id},this.checked)"><div class="t">${w.titel}<small>${w.shop} ↗</small></div><div>${fmtEuro(w.preis)}</div>
+   <div class="x"><input placeholder="Notiz …"><button onclick="freigeben(${w.id});toast('Wieder freigegeben');render()">FREIGEBEN</button></div></div>`).join('')}).join(''):'<div class="empty">Noch leer.</div>'}
+  <hr><div class="sum"><span>SUMME</span><span>${fmtEuro(meinBudget())}</span></div>
+  <div class="c" style="margin:10px 0 0">${m.filter(w=>w.status==='gekauft').length} VON ${m.length} GEKAUFT</div></div>`}
+function setSt(id,on){const w=STATE.wuensche.find(x=>x.id===id);w.status=on?'gekauft':'reserviert';render()}
+render();
+runSplash(()=>app.classList.add('ready'));
+</script>
+</body>
+</html>

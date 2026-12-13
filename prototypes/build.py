@@ -14,6 +14,6 @@ for page in sorted(src.glob('vorschlag-*.html')):
     html = page.read_text()
     for k, v in parts.items():
         html = html.replace('{{%s}}' % k, v)
-    html = html.replace('{{SPLASH_TITLE}}', titles.get(page.stem, 'Wunschzettel')).replace('{{PHOTO}}', photo).replace('{{EYE}}', eye)
+    html = html.replace('{{SPLASH_TITLE}}', titles.get(page.stem, 'Wunsch<i>zettel</i>')).replace('{{PHOTO}}', photo).replace('{{EYE}}', eye)
     (dist / page.name).write_text(html)
     print('gebaut:', dist / page.name, len(html) // 1024, 'KB')
