@@ -2,14 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store.js';
 
 /* Startbildschirm: ca. 1,5 Sekunden, Familienfoto im Bogen, Caro zwinkert. Antippen überspringt.
-   Das Foto kommt aus dem lokalen Zwischenspeicher (erst nach der ersten Anmeldung vorhanden). */
+   Ein hochgeladenes Foto kommt aus dem lokalen Zwischenspeicher, sonst das mitgelieferte Bild. */
 export default function Splash({ onDone }) {
   const splash = useStore((s) => s.splash) || {};
   const [out, setOut] = useState(false);
   const [photoOk, setPhotoOk] = useState(true);
   const done = useRef(false);
-  const photo = splash.photo;
-  const wink = splash.winkEnabled !== false && !!splash.wink;
+  // Ohne eigenes Foto: das gezeichnete Familienbild samt Zwinker-Auge aus der App
+  const photo = splash.photo || 'bilder/familie.jpg';
+  const winkSrc = splash.wink || (!splash.photoPath ? 'bilder/caro-zwinkern.png' : null);
+  const wink = splash.winkEnabled !== false && !!winkSrc;
 
   function finish() {
     if (done.current) return;
@@ -27,7 +29,7 @@ export default function Splash({ onDone }) {
           <div className="sp-photo">
             <div className="sp-zoom">
               <img src={photo} alt="Unsere Familie" onError={() => setPhotoOk(false)} />
-              {wink && <img className="sp-eye" src={splash.wink} alt="" />}
+              {wink && <img className="sp-eye" src={winkSrc} alt="" />}
               {wink && <span className="sp-spark">✦</span>}
             </div>
           </div>

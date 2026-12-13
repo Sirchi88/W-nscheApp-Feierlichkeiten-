@@ -249,15 +249,15 @@ function Einstellungen() {
       <Field label="Erinnerungen vor dem Fest (Tage)" hint="Kommt mit den Push-Nachrichten">
         <input value={days} onChange={(e) => setDays(e.target.value)} onBlur={() => actions.setSettings({ reminderDays: days.split(',').map((x) => parseInt(x, 10)).filter((x) => x > 0) })} />
       </Field>
-      <Field label="Familienfoto für den Startbildschirm" hint="Wird nur Familienmitgliedern gezeigt">
+      <Field label="Familienfoto für den Startbildschirm" hint="Optional – ohne Upload zeigt die App das gezeichnete Familienbild">
         <div className="photo-pick">
-          {st.familyPhoto && <img src={st.familyPhoto} alt="" className="fam-thumb" />}
+          <img src={st.familyPhoto || 'bilder/familie.jpg'} alt="" className="fam-thumb" />
           <label className="pill">Foto wählen<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) { toast('Lade hoch …'); await actions.setSettings({ familyPhotoFile: await resizeImage(f, 900), winkPath: null }); toast('Neues Startfoto ✓'); } }} /></label>
         </div>
       </Field>
-      <Field label="Zwinker-Ebene (caro-zwinkern.png)" hint="Passt nur zum Original-Familienfoto. Neues Foto hochladen entfernt sie.">
+      <Field label="Zwinker-Ebene (caro-zwinkern.png)" hint="Beim gezeichneten Familienbild schon dabei. Nur für ein eigenes Foto nötig.">
         <div className="photo-pick">
-          {st.winkUrl && <img src={st.winkUrl} alt="" style={{ height: 32, background: '#fff', borderRadius: 6 }} />}
+          {(st.winkUrl || !st.familyPhotoPath) && <img src={st.winkUrl || 'bilder/caro-zwinkern.png'} alt="" style={{ height: 32, background: '#fff', borderRadius: 6 }} />}
           <label className="pill">Datei wählen<input type="file" accept="image/png" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) { await actions.setSettings({ winkFile: f }); toast('Zwinkern bereit 😉'); } }} /></label>
         </div>
       </Field>

@@ -47,7 +47,7 @@ export default function App() {
   const pending = admin ? pendingSuggestions(s).length : 0;
   const unread = user ? unreadCount(s) : 0;
   const showChrome = s.status === 'ready' && user && !shared;
-  const headPhoto = s.splash?.photo || s.settings.familyPhoto;
+  const headPhoto = s.splash?.photo || s.settings.familyPhoto || 'bilder/familie.jpg';
 
   return (
     <>

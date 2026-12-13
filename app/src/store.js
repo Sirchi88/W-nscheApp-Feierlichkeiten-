@@ -82,7 +82,11 @@ function fail(error) {
 const ok = ({ data, error }) => { if (error) fail(error); return data; };
 
 /* ---------- Laden ---------- */
-const mapKid = (k, urls) => ({ id: k.id, name: k.name, birthday: k.birthday, photoPath: k.photo_path, photo: k.photo_path ? urls[k.photo_path] || null : null });
+const DEFAULT_KID_PHOTOS = { malia: 'bilder/malia.jpg', nele: 'bilder/nele.jpg' };
+const mapKid = (k, urls) => ({
+  id: k.id, name: k.name, birthday: k.birthday, photoPath: k.photo_path,
+  photo: (k.photo_path && urls[k.photo_path]) || DEFAULT_KID_PHOTOS[(k.name || '').trim().toLowerCase()] || null,
+});
 const mapFest = (f) => ({ id: f.id, kidId: f.kid_id, anlass: f.anlass, title: f.title, datum: f.datum, note: f.note, auto: f.auto, archived: f.archived });
 export const mapWish = (w) => ({
   id: w.id, festId: w.fest_id, title: w.title, desc: w.descr || '', details: w.details || '', qty: w.qty || 1,
