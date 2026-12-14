@@ -164,17 +164,20 @@ function Familie() {
   const s = useStore();
   const toast = useToast();
   const [pin, setPin] = useState('');
-  const link = `${location.origin}${location.pathname}#/einladung/${s.settings.inviteCode}`;
+  const code = s.settings.inviteCode;
+  const link = `${location.origin}${location.pathname}?k=${code}#/einladung/${code}`;
   function invite() {
-    const text = 'Komm in unsere Wunschwerk-Familie 🎁';
+    const text = 'Komm in unsere Wunschwerk-Familie 🎁 Hier stehen die Wünsche der Kinder.\n\n'
+      + 'So geht’s:\n1. Link öffnen und die Seite zum Home-Bildschirm hinzufügen\n'
+      + '2. Wunschwerk dort antippen\n3. „Ich bin neu hier“ und deinen Namen eintragen – den Namen bitte merken\n';
     if (navigator.share) navigator.share({ title: 'Wunschwerk', text, url: link }).catch(() => {});
-    else navigator.clipboard?.writeText(link).then(() => toast('Einladungslink kopiert 🔗'));
+    else navigator.clipboard?.writeText(`${text}\n${link}`).then(() => toast('Einladung kopiert 🔗'));
   }
   return (
     <>
       <div className="card invite">
         <h3>Familie einladen</h3>
-        <p className="muted">Schick den Link per WhatsApp. Wer ihn öffnet, gibt seinen Namen ein und ist dabei.</p>
+        <p className="muted">Schick den Link per WhatsApp. Eine kurze Anleitung ist dabei, und beim Öffnen führt die App Schritt für Schritt durch.</p>
         <button className="btn-primary" onClick={invite}>Einladungslink teilen</button>
         <button className="link-btn small" onClick={() => { if (confirm('Neuen Link erzeugen? Der alte funktioniert dann nicht mehr.')) actions.newInviteCode(); }}>Neuen Link erzeugen</button>
       </div>

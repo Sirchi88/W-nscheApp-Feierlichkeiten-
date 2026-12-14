@@ -282,3 +282,16 @@ button.row-item{cursor:pointer}
 .sheet-head .sheet-grip{margin-bottom:10px}
 .sheet-head h3{margin:0}
 .sheet-close{position:absolute;right:14px;top:16px;width:34px;height:34px;border-radius:50%;border:none;background:rgba(74,44,29,.1);color:var(--paper-ink);font-size:15px;cursor:pointer}
+
+/* Willkommens-Anleitung für Eingeladene */
+.welcome{display:flex;flex-direction:column;gap:14px}
+.welcome-icon{width:76px;height:76px;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.35);margin-top:10px}
+.welcome h1{font-size:32px;margin:6px 0 0;line-height:1.1}
+.welcome-step{display:flex;gap:14px;padding:14px;border:1px solid var(--line);background:var(--surface);border-radius:20px}
+.welcome-step b{display:block;font-size:16px;margin:3px 0 4px}
+.welcome-step p{margin:4px 0 0;font-size:14.5px;line-height:1.45}
+.welcome-n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700}
+.welcome-btn{margin-top:8px}
+.welcome-tip{margin:8px 0 0;padding:10px 12px;border-radius:14px;background:rgba(224,165,38,.13);font-size:14px;line-height:1.45}
+.welcome .link-btn{align-self:center}
+.welcome .kbd{background:rgba(239,226,207,.14);color:var(--ink);padding:1px 7px;white-space:nowrap}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { actions } from '../store.js';
 import { Initial } from '../ui.jsx';
+import Welcome, { needsWelcome } from '../components/Welcome.jsx';
 
 /*
  * Anmeldung ohne E-Mail und Passwort:
@@ -15,6 +16,7 @@ export function Login() {
   const [name, setName] = useState('');
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
+  const [welcome, setWelcome] = useState(needsWelcome);
 
   async function load(c) {
     setRoster(null);
@@ -23,6 +25,10 @@ export function Login() {
   useEffect(() => { load(code); }, []); // eslint-disable-line
 
   const first = Array.isArray(roster) && roster.length === 0;
+  // Eingeladene auf dem Handy: erst die Anleitung (Home-Bildschirm → antippen → Name)
+  if (welcome && Array.isArray(roster) && !first) {
+    return <div className="login"><Welcome onSkip={() => setWelcome(false)} /></div>;
+  }
   async function run(fn) { setBusy(true); try { await fn(); } catch { /* Toast zeigt den Fehler */ } setBusy(false); }
 
   function useCode(e) {
@@ -52,6 +58,7 @@ export function Login() {
         <form onSubmit={(e) => { e.preventDefault(); run(() => actions.join(name, code, first ? pin : null)); }}>
           <h1>{first ? 'Los geht’s! 🎉' : 'Schön, dass du da bist!'}</h1>
           <p className="muted">{first ? 'Du bist die erste Person in Wunschwerk und wirst Admin.' : 'Wie sollen dich die anderen in der App sehen?'}</p>
+          {!first && <p className="welcome-tip">💡 Merk dir den Namen: Auf einem neuen Handy tippst du später einfach wieder darauf – bitte nicht neu anlegen.</p>}
           <input className="big-input" required autoFocus placeholder={first ? 'z. B. Caro' : 'z. B. Oma Gabi'} value={name} onChange={(e) => setName(e.target.value)} />
           {first && (
             <>
@@ -67,7 +74,7 @@ export function Login() {
       {Array.isArray(roster) && !first && step === 'pick' && (
         <>
           <h1>Wer bist du?</h1>
-          <p className="muted">Tippe auf deinen Namen. Dein Handy merkt sich das.</p>
+          <p className="muted">Schon mal angemeldet? Dann tippe auf deinen Namen – dein Handy merkt sich das. Zum ersten Mal hier? Dann unten auf „Ich bin neu hier“.</p>
           <div className="login-list">
             {roster.map((m) => (
               <button key={m.id} className="login-item" disabled={busy}
