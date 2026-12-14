@@ -121,6 +121,7 @@ create table if not exists public.settings (
   wink_enabled boolean not null default true,
   dismissed_auto text[] not null default '{}'
 );
+alter table public.settings add column if not exists fest_tabs boolean not null default true;
 insert into public.settings (id) values (1) on conflict do nothing;
 
 create index if not exists wishes_fest_idx on public.wishes(fest_id);

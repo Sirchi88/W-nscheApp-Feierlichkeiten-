@@ -248,6 +248,7 @@ function Einstellungen() {
   const [days, setDays] = useState(st.reminderDays.join(', '));
   return (
     <div className="form">
+      <Toggle checked={st.festTabs} onChange={(v) => actions.setSettings({ festTabs: v })} label="Feste oben als Reiter anzeigen" />
       <Toggle checked={st.autoFeste} onChange={(v) => actions.setSettings({ autoFeste: v })} label="Geburtstage, Ostern & Weihnachten automatisch anlegen" />
       <Field label="Erinnerungen vor dem Fest (Tage)" hint="Kommt mit den Push-Nachrichten">
         <input value={days} onChange={(e) => setDays(e.target.value)} onBlur={() => actions.setSettings({ reminderDays: days.split(',').map((x) => parseInt(x, 10)).filter((x) => x > 0) })} />

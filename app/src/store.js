@@ -41,7 +41,7 @@ const empty = {
   status: 'loading', // loading | signedOut | needsJoin | ready
   session: null, meId: null, myPinSet: false,
   members: [], kids: [], feste: [], wishes: [], suggestions: [], notes: {}, notifications: [],
-  settings: { autoFeste: true, reminderDays: [14, 3], inviteCode: '', winkEnabled: true, dismissedAuto: [] },
+  settings: { festTabs: true, autoFeste: true, reminderDays: [14, 3], inviteCode: '', winkEnabled: true, dismissedAuto: [] },
 };
 let state = { ...empty, splash: readSplashCache() };
 const listeners = new Set();
@@ -133,6 +133,7 @@ export async function reload() {
       autoFeste: st.auto_feste, reminderDays: st.reminder_days || [], inviteCode: st.invite_code,
       familyPhotoPath: st.family_photo_path, familyPhoto: urls[st.family_photo_path] || null,
       winkPath: st.wink_path, winkUrl: urls[st.wink_path] || null, winkEnabled: st.wink_enabled, dismissedAuto: st.dismissed_auto || [],
+      festTabs: st.fest_tabs !== false,
     };
     patch({
       status: 'ready', session, meId: uid, myPinSet: !!pinSet.data,
@@ -381,6 +382,7 @@ export const actions = {
     if ('autoFeste' in p) row.auto_feste = p.autoFeste;
     if ('reminderDays' in p) row.reminder_days = p.reminderDays;
     if ('winkEnabled' in p) row.wink_enabled = p.winkEnabled;
+    if ('festTabs' in p) row.fest_tabs = p.festTabs;
     if (p.familyPhotoFile) row.family_photo_path = await uploadPhoto('familie', p.familyPhotoFile);
     if (p.winkFile) row.wink_path = await uploadPhoto('zwinkern', p.winkFile);
     if ('winkPath' in p) row.wink_path = p.winkPath;

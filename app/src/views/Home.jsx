@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   useStore, activeFeste, festById, kidById, wishesOf, openCount, festTitle, festEmoji, daysUntil, fmtDate, isAdmin,
 } from '../store.js';
@@ -16,6 +16,7 @@ export default function Home({ festId, shared = false }) {
   const [editWish, setEditWish] = useState(null);
   const [wishFormOpen, setWishFormOpen] = useState(false);
   const [festFormOpen, setFestFormOpen] = useState(false);
+  const tabsOn = !shared && s.settings.festTabs !== false && feste.length > 1;
 
   if (!fest)
     return (
@@ -44,6 +45,7 @@ export default function Home({ festId, shared = false }) {
 
   return (
     <>
+      {tabsOn && <FestTabs feste={feste} current={fest.id} onPick={go} />}
       <div className="hero">
         {kid?.photo && <div className="kid-ghost" style={{ backgroundImage: `url("${kid.photo}")` }} key={kid.id} />}
         <div className="mono hero-date">
@@ -61,7 +63,7 @@ export default function Home({ festId, shared = false }) {
           </>
         )}
         {fest.note && <p className="fest-note">{fest.note}</p>}
-        {siblings.length > 1 && (
+        {!tabsOn && siblings.length > 1 && (
           <div className="seg">
             {siblings.map((f) => {
               const k = kidById(f.kidId, s);
@@ -96,7 +98,7 @@ export default function Home({ festId, shared = false }) {
 
       {!admin && !shared && <button className="share-line" onClick={share}>↗ Liste teilen</button>}
 
-      {others.length > 0 && (
+      {!tabsOn && others.length > 0 && (
         <>
           <div className="list-h small"><h2>Demnächst</h2></div>
           <div className="timeline">
@@ -117,5 +119,33 @@ export default function Home({ festId, shared = false }) {
       {admin && <WishForm open={wishFormOpen} onClose={() => setWishFormOpen(false)} wish={editWish} festId={fest.id} />}
       {admin && <FestForm open={festFormOpen} onClose={() => setFestFormOpen(false)} fest={fest} />}
     </>
+  );
+}
+
+/* Reiter mit allen anstehenden Festen – zum Durchwischen */
+function FestTabs({ feste, current, onPick }) {
+  const s = useStore();
+  const bar = useRef(null);
+  useEffect(() => {
+    const el = bar.current?.querySelector('.on');
+    if (el) el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }, [current]);
+  return (
+    <div className="fest-tabs" ref={bar}>
+      {feste.map((f) => {
+        const k = kidById(f.kidId, s);
+        const name = f.anlass === 'Sonstiges' ? (f.title || 'Fest') : f.anlass;
+        return (
+          <button key={f.id} className={f.id === current ? 'on' : ''}
+            onClick={(e) => { const r = e.currentTarget.querySelector('.ava')?.getBoundingClientRect(); onPick(f.id); if (r && f.id !== current) popKid(k, r); }}>
+            <KidAvatar kid={k} size={30} className="ava" />
+            <span>
+              <b>{k?.name}</b>
+              <small>{festEmoji(f)} {name} · {fmtDate(f.datum, { day: '2-digit', month: '2-digit' })}</small>
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

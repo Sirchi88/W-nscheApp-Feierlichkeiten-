@@ -295,3 +295,13 @@ button.row-item{cursor:pointer}
 .welcome-tip{margin:8px 0 0;padding:10px 12px;border-radius:14px;background:rgba(224,165,38,.13);font-size:14px;line-height:1.45}
 .welcome .link-btn{align-self:center}
 .welcome .kbd{background:rgba(239,226,207,.14);color:var(--ink);padding:1px 7px;white-space:nowrap}
+
+/* Fest-Reiter oben */
+.fest-tabs{display:flex;gap:8px;overflow-x:auto;margin:4px -20px 0;padding:4px 20px 10px;scrollbar-width:none;scroll-snap-type:x proximity}
+.fest-tabs::-webkit-scrollbar{display:none}
+.fest-tabs button{flex:none;scroll-snap-align:center;display:flex;align-items:center;gap:9px;padding:6px 14px 6px 6px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer;opacity:.75;transition:opacity .2s,background .2s,transform .15s}
+.fest-tabs button:active{transform:scale(.97)}
+.fest-tabs button b{display:block;font-size:14px;font-weight:600;line-height:1.2}
+.fest-tabs button small{display:block;font-size:11.5px;opacity:.75;white-space:nowrap;margin-top:1px}
+.fest-tabs button.on{opacity:1;background:var(--paper);color:var(--paper-ink);border-color:var(--paper)}
+.fest-tabs button.on .ava{box-shadow:0 0 0 2px var(--accent)}
