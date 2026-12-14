@@ -230,6 +230,34 @@ const wishRow = (d) => ({
 });
 async function after(p) { const r = await p; await reload(); return r; }
 
+/* ---------- Link-Vorschau: Produktbild/Titel/Preis zu einem Shop-Link ----------
+   Erst über Supabase (link_preview), sonst über den freien Dienst microlink.io. Fehler bleiben still. */
+const previewCache = new Map();
+export async function linkPreview(url) {
+  if (!/^https?:\/\/[^/]+\.[a-z]{2,}/i.test(url || '')) return {};
+  if (previewCache.has(url)) return previewCache.get(url);
+  let res = {};
+  try {
+    const { data, error } = await supabase.rpc('link_preview', { p_url: url });
+    if (!error && data) res = data;
+  } catch { /* noch nicht eingerichtet */ }
+  if (!res.image) {
+    try {
+      const r = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`);
+      const j = await r.json();
+      if (j?.status === 'success') {
+        res = {
+          image: res.image || j.data?.image?.url || undefined,
+          title: res.title || j.data?.title || undefined,
+          price: res.price,
+        };
+      }
+    } catch { /* offline oder Limit erreicht */ }
+  }
+  previewCache.set(url, res);
+  return res;
+}
+
 /* ---------- Aktionen ---------- */
 export const actions = {
   /* Anmeldung ohne E-Mail: anonyme Sitzung pro Gerät + Verknüpfung mit einer Person */
@@ -308,7 +336,16 @@ export const actions = {
     await notify('admins', `${memberName(state.meId)} schlägt „${d.title}“ vor 💡`, { link: 'freigaben' });
     await reload();
   },
-  acceptSuggestion: (id) => after(supabase.rpc('decide_suggestion', { p_id: id, p_accept: true }).then(ok)),
+  async acceptSuggestion(id) {
+    await after(supabase.rpc('decide_suggestion', { p_id: id, p_accept: true }).then(ok));
+    // Neuer Wunsch aus dem Vorschlag: Produktbild vom Link nachladen
+    const w = state.wishes.find((x) => x.fromSuggestion === id);
+    const url = w?.links?.[0]?.url;
+    if (w && !w.image && url) {
+      const p = await linkPreview(url);
+      if (p.image) await after(supabase.from('wishes').update({ image: p.image }).eq('id', w.id).then(ok));
+    }
+  },
   rejectSuggestion: (id, reason) => after(supabase.rpc('decide_suggestion', { p_id: id, p_accept: false, p_reason: reason || null }).then(ok)),
 
   /* Kinder */

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  actions, useStore, activeFeste, festTitle, festEmoji, kidById, fmtDate, easterSunday, todayIso, ANLAESSE, shopName,
+  actions, useStore, activeFeste, festTitle, festEmoji, kidById, fmtDate, easterSunday, todayIso, ANLAESSE, shopName, linkPreview,
 } from '../store.js';
 import { Sheet, Field, Toggle, useToast } from '../ui.jsx';
 
@@ -41,10 +41,36 @@ export function WishForm({ open, onClose, wish, festId }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, wish, festId]);
   const up = (k, v) => setF((x) => ({ ...x, [k]: v }));
+  const [looking, setLooking] = useState(false);
   const setLink = (i, url) => {
     const links = f.links.map((l, j) => (j === i ? { url } : l));
     setF((x) => ({ ...x, links, title: x.title || (i === 0 ? guessTitle(url) : '') }));
   };
+  // Bild (und ggf. Titel/Preis) von der Shop-Seite holen, sobald ein Link drin ist und noch kein Bild
+  const firstUrl = (f.links.find((l) => l.url.trim()) || {}).url?.trim() || '';
+  useEffect(() => {
+    if (!open || !firstUrl || f.image) return undefined;
+    let stop = false;
+    const t = setTimeout(async () => {
+      setLooking(true);
+      const p = await linkPreview(firstUrl);
+      setLooking(false);
+      if (stop) return;
+      setF((x) => {
+        const cur = (x.links.find((l) => l.url.trim()) || {}).url?.trim();
+        if (cur !== firstUrl) return x;
+        const guessed = !x.title || x.title === guessTitle(firstUrl);
+        return {
+          ...x,
+          image: x.image || p.image || '',
+          title: guessed && p.title ? p.title.slice(0, 80) : x.title,
+          price: x.price === '' && p.price ? String(p.price).replace('.', ',') : x.price,
+        };
+      });
+    }, 500);
+    return () => { stop = true; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, firstUrl]);
   function submit(e) {
     e.preventDefault();
     actions.saveWish({ ...f, price: toNum(f.price), qty: Number(f.qty) || 1, links: f.links.filter((l) => l.url.trim()) });
@@ -76,8 +102,14 @@ export function WishForm({ open, onClose, wish, festId }) {
             {EMOJIS.map((em) => <button type="button" key={em} className={f.emoji === em ? 'on' : ''} onClick={() => up('emoji', em)}>{em}</button>)}
           </div>
         </Field>
-        <Field label="Bild-Link (optional)" hint="Rechtsklick bzw. lange drücken auf das Produktbild → Bildadresse kopieren">
-          <input type="url" value={f.image} onChange={(e) => up('image', e.target.value)} placeholder="https://…jpg" />
+        <Field label="Bild" hint={looking ? 'Suche Bild auf der Shop-Seite …' : f.image ? 'Automatisch von der Shop-Seite – passt es nicht, einfach entfernen' : 'Kommt automatisch vom Link. Sonst: lange auf das Produktbild drücken → Bildadresse kopieren'}>
+          {f.image && (
+            <div className="pic-preview" key={f.image}>
+              <img src={f.image} alt="" onError={(e) => { e.currentTarget.parentElement.style.display = 'none'; }} />
+              <button type="button" className="icon-btn" onClick={() => up('image', '')} aria-label="Bild entfernen">✕</button>
+            </div>
+          )}
+          <input type="url" value={f.image} onChange={(e) => up('image', e.target.value)} placeholder={looking ? '…' : 'https://…jpg'} />
         </Field>
         <Toggle checked={f.prio} onChange={(v) => up('prio', v)} label="♥ Herzenswunsch" />
         <button className="btn-primary" type="submit">{wish ? 'Speichern' : 'Wunsch hinzufügen'}</button>

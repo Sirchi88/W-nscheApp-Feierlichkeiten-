@@ -77,7 +77,7 @@ h1 i,h2 i,.brand i,.login-brand i,.sp-title i{font-style:normal;color:var(--acce
 .stub{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-right:2px dashed rgba(74,44,29,.25);padding:12px 4px}
 .stub .mono{font-size:9px;opacity:.6;letter-spacing:.1em}
 .wish-emoji{font-size:34px;line-height:1}
-.wish-img{width:54px;height:54px;border-radius:12px;object-fit:cover;background:#fff}
+.wish-img{width:54px;height:54px;border-radius:12px;object-fit:contain;background:#fff;padding:3px}
 .wish-emoji.big{font-size:72px}
 .wish-img.big{width:140px;height:140px;border-radius:20px}
 .tk{padding:14px 14px 14px 16px;position:relative;min-width:0}
@@ -273,3 +273,8 @@ button.row-item{cursor:pointer}
 
 .big-input.code{letter-spacing:.4em;text-align:center;font-family:var(--mono);font-size:26px}
 .login .small{font-size:13px}
+
+/* Bildvorschau im Wunsch-Formular */
+.pic-preview{position:relative;width:96px;height:96px;margin-bottom:8px}
+.pic-preview img{width:100%;height:100%;object-fit:contain;background:#fff;border-radius:14px;padding:4px}
+.pic-preview .icon-btn{position:absolute;top:-8px;right:-8px;width:28px;height:28px;background:var(--bg, #2A1A11);color:inherit}
