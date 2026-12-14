@@ -2,7 +2,6 @@
   "name": "Wunschwerk",
   "short_name": "Wunschwerk",
   "description": "Wünsche für unsere Kinder: zu Geburtstag, Weihnachten und Ostern.",
-  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#2A1A11",

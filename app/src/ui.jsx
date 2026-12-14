@@ -31,6 +31,8 @@ export function ToastProvider({ children }) {
 /* ---------- Bottom-Sheet ---------- */
 export function Sheet({ open, onClose, children, title, sub }) {
   const [shown, setShown] = useState(open);
+  const card = useRef(null);
+  const drag = useRef(null);
   useEffect(() => {
     if (open) setShown(true);
     else { const h = setTimeout(() => setShown(false), 350); return () => clearTimeout(h); }
@@ -42,12 +44,36 @@ export function Sheet({ open, onClose, children, title, sub }) {
     document.body.style.overflow = 'hidden';
     return () => { window.removeEventListener('keydown', k); document.body.style.overflow = ''; };
   }, [open, onClose]);
+
+  // Nach unten wischen schließt: am Griff/Kopf immer, sonst nur wenn ganz oben gescrollt
+  function onTouchStart(e) {
+    const el = card.current;
+    const onHead = e.target.closest('.sheet-head');
+    if (!onHead && el.scrollTop > 0) { drag.current = null; return; }
+    drag.current = { y: e.touches[0].clientY, dy: 0, head: !!onHead };
+  }
+  function onTouchMove(e) {
+    const d = drag.current; if (!d) return;
+    d.dy = e.touches[0].clientY - d.y;
+    if (!d.head && card.current.scrollTop > 0) { drag.current = null; return; }
+    if (d.dy > 0) { card.current.style.transition = 'none'; card.current.style.transform = `translateY(${d.dy}px)`; }
+  }
+  function onTouchEnd() {
+    const d = drag.current; drag.current = null;
+    const el = card.current; if (!el) return;
+    el.style.transition = ''; el.style.transform = '';
+    if (d && d.dy > 90) onClose();
+  }
+
   if (!shown) return null;
   return createPortal(
     <div className={`sheet ${open ? 'open' : ''}`} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet-card">
-        <div className="sheet-grip" />
-        {title && <h3>{title}</h3>}
+      <div className="sheet-card" ref={card} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
+        <div className="sheet-head">
+          <div className="sheet-grip" />
+          <button type="button" className="sheet-close" onClick={onClose} aria-label="Schließen">✕</button>
+          {title && <h3>{title}</h3>}
+        </div>
         {sub && <p className="sheet-sub">{sub}</p>}
         {children}
       </div>

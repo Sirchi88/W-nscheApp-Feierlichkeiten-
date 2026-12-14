@@ -191,7 +191,7 @@ button.row-item{cursor:pointer}
 /* ---------- Sheet & Formulare ---------- */
 .sheet{position:fixed;inset:0;z-index:80;background:rgba(20,10,5,.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;transition:opacity .3s}
 .sheet.open{opacity:1}
-.sheet-card{position:absolute;left:0;right:0;bottom:0;max-width:560px;max-height:88vh;max-height:88dvh;overflow-y:auto;margin:0 auto;padding:10px 20px calc(24px + env(safe-area-inset-bottom));background:var(--paper);color:var(--paper-ink);border-radius:28px 28px 0 0;transform:translateY(100%);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.sheet-card{overscroll-behavior:contain;position:absolute;left:0;right:0;bottom:0;max-width:560px;max-height:88vh;max-height:88dvh;overflow-y:auto;margin:0 auto;padding:10px 20px calc(24px + env(safe-area-inset-bottom));background:var(--paper);color:var(--paper-ink);border-radius:28px 28px 0 0;transform:translateY(100%);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
 .sheet.open .sheet-card{transform:none}
 .sheet-grip{width:40px;height:5px;border-radius:9px;background:currentColor;opacity:.2;margin:0 auto 12px}
 .sheet-card h3{margin:0 0 6px;font-size:24px}
@@ -278,3 +278,7 @@ button.row-item{cursor:pointer}
 .pic-preview{position:relative;width:96px;height:96px;margin-bottom:8px}
 .pic-preview img{width:100%;height:100%;object-fit:contain;background:#fff;border-radius:14px;padding:4px}
 .pic-preview .icon-btn{position:absolute;top:-8px;right:-8px;width:28px;height:28px;background:var(--bg, #2A1A11);color:inherit}
+.sheet-head{position:sticky;top:-10px;z-index:3;margin:-10px -20px 4px;padding:10px 56px 8px 20px;background:var(--paper);touch-action:none}
+.sheet-head .sheet-grip{margin-bottom:10px}
+.sheet-head h3{margin:0}
+.sheet-close{position:absolute;right:14px;top:16px;width:34px;height:34px;border-radius:50%;border:none;background:rgba(74,44,29,.1);color:var(--paper-ink);font-size:15px;cursor:pointer}

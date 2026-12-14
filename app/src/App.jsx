@@ -11,6 +11,12 @@ import Mitteilungen from './views/Mitteilungen.jsx';
 import InstallHint from './components/InstallHint.jsx';
 import { WishForm, SuggestForm } from './components/Forms.jsx';
 
+function rememberInvite(code) {
+  localStorage.setItem('wunschwerk:invite', code);
+  const u = new URL(window.location.href);
+  if (u.searchParams.get('k') !== code) { u.searchParams.set('k', code); history.replaceState(history.state, '', u); }
+}
+
 export default function App() {
   const s = useStore();
   const route = useHashRoute();
@@ -20,8 +26,14 @@ export default function App() {
 
   // Einladungslink merken, dann zur Startseite
   useEffect(() => {
-    if (page === 'einladung' && arg) { localStorage.setItem('wunschwerk:invite', arg); navigate('/'); }
+    if (page === 'einladung' && arg) { rememberInvite(arg); navigate('/'); }
   }, [page, arg]);
+  // Code immer in der Adresse halten: „Zum Home-Bildschirm“ nimmt die Adresse mit.
+  // Wichtig fürs iPhone, dort hat die Homescreen-App einen eigenen, leeren Speicher.
+  useEffect(() => {
+    const c = s.settings.inviteCode || localStorage.getItem('wunschwerk:invite');
+    if (c) rememberInvite(c);
+  }, [s.settings.inviteCode, page]);
 
   function splashDone() {
     setSplash('leaving');

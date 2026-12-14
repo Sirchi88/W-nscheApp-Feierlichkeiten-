@@ -1,5 +1,5 @@
 // Minimaler Service Worker: App-Shell offline verfügbar machen. Push folgt mit Supabase.
-const CACHE = 'wunschwerk-v3';
+const CACHE = 'wunschwerk-v4';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
@@ -9,6 +9,6 @@ self.addEventListener('fetch', (e) => {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(e.request, copy));
       return res;
-    }).catch(() => caches.match(e.request))
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
 });
